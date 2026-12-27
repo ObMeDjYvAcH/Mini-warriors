@@ -1,0 +1,4 @@
+const{pair}=require('./co.js');(async()=>{const{b,H,G}=await pair(360,640);const Z=ms=>new Promise(r=>setTimeout(r,ms)),btn=(p,t)=>p.click(`button:has-text("${t}"):visible`);const ph=(p,x)=>p.waitForFunction(x=>GAME.info.phase==x,x,{polling:80,timeout:30000});
+await btn(H,'Играть с другом');await btn(H,'Создать комнату');await H.waitForSelector('.code');const code=await H.textContent('.code');await btn(G,'Играть с другом');await btn(G,'Войти по коду');await G.fill('#net input',code);await G.click('#net button');await ph(G,'map');await Z(1000);
+await H.evaluate(()=>{const w=GAME.war;GAME.warGo(w.rows[w.row][w.col].to[0])});await ph(G,'rest');for(let i=0;i<4;i++){await Z(400);await H.click('#pz');await Z(700);const a=await G.textContent('#msg'),h=await G.evaluate(()=>GAME.net.hold);await btn(H,'Продолжить');await Z(400);console.log(a,h,await G.evaluate(()=>GAME.net.hold))}
+await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,500));process.exit(1)})

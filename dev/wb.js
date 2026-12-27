@@ -1,0 +1,19 @@
+const {open,snap}=require('./run.js');(async()=>{const{b,p}=await open(200,200,1);const [A,B,MAXW,SM,CO]=process.argv.slice(2).map(Number);const t0=Date.now();
+await p.evaluate(()=>{const st=window.setTimeout;window.setTimeout=(f,t)=>st(f,0);
+window.BOT=()=>{for(const s of GAME.squads.filter(s=>!s.team)){const rg=GAME.UNIT[s.type].ranged;const near=GAME.squads.filter(f=>f.team&&f.cx!==undefined&&(rg||Math.hypot(f.cx-s.x,f.cz-s.z)<26||f.house&&f.mode=='idle')).sort((a,b)=>Math.hypot(a.cx-s.x,a.cz-s.z)-Math.hypot(b.cx-s.x,b.cz-s.z))[0];if(near&&s.foe!==near&&(!rg||near.cz>-14||near.mode=='idle'))GAME.orderAttack(s,near)}}});
+for(let g=0;g<20&&Date.now()-t0<95000;g++){await p.evaluate(([a,b,c])=>GAME.newWar([a,b],!!c),[A,B,CO]);let log=[];
+for(;;){const r=await p.evaluate(async smart=>{const w=GAME.war,W=GAME.WAR,U=GAME.UNIT,LV=a=>a.o?w.lvl2:w.lvl,pk=a=>a.o?'p2':'pts';
+ for(const a of w.army)if(a.dead&&w.coins>=W.buy(w.row)){w.coins-=W.buy(w.row);a.dead=false}
+ while(w.coins>=W.point+(w.army.some(a=>a.dead)?99:9)){w.coins-=W.point;w.pts++}
+ for(const a of w.army)if(LV(a)[a.t]<2&&w[pk(a)]>=W.up[LV(a)[a.t]]){w[pk(a)]-=W.up[LV(a)[a.t]];LV(a)[a.t]++}
+ for(const a of w.army)for(const id of [...w.bag])if(!a.dead&&a.arts.length<2&&!a.arts.includes(id)&&(GAME.ARTS[id].for===undefined||GAME.ARTS[id].for===a.t)){a.arts.push(...w.bag.splice(w.bag.indexOf(id),1))}
+ const opt=[...w.rows[w.row][w.col].to];const pr={boss:9,squad:5,swap:2.5,skill:3,art:2,coin:w.army.some(a=>a.dead)?4:1};opt.sort((x,y)=>(pr[w.rows[w.row+1][y].k]+Math.random()*2)-(pr[w.rows[w.row+1][x].k]+Math.random()*2));const c=opt[0],k=w.rows[w.row+1][c];GAME.warGo(c);if(!GAME.march)return{out:'NOMARCH',end:1};for(let i=0;i<400&&GAME.march;i++)GAME.mapTick(.05);
+ while(GAME.info.phase=='map')await new Promise(r=>setTimeout(r,5));let t=0,o=0,mx=0,ms=0;const T0=performance.now();
+ for(;t<600&&GAME.info.phase!='over';t+=.033){if((o-=.033)<0){o=1.5;if(smart)BOT();mx=Math.max(mx,GAME.men.length)}GAME.step(.033)}
+ const st=GAME.info.phase!='over'?'TIMEOUT '+GAME.squads.filter(s=>s.team).map(s=>[s.type,s.mode,s.x|0,s.z|0]).join(';'):'';const own=GAME.squads.filter(s=>!s.team).length;
+ const out=`${w.row}${k.k[0]}${k.fac}${k.map}:${k.ws?k.ws.map(x=>x.length).join('+'):k.w.length}→${w.army.filter(a=>!a.dead).length}/${w.army.length} ${t|0}s m${mx} h${GAME.info.houses}${st}`;
+ if(!own||st)return {out,end:1};for(let i=0;i<400&&GAME.info.phase!='map';i++){await new Promise(r=>setTimeout(r,5));const q=document.querySelector('#pick');if(!q.hidden){const l=[...q.querySelectorAll('.pick button')].filter(x=>!/Назад|Ничего/.test(x.textContent));if(l.length)l[k.k=='swap'?Math.random()*l.length|0:0].click()}}
+ return {out:out+(k.ws?' won'+w.won:''),c:w.coins,p:w.pts,ph:GAME.info.phase}},SM);
+ log.push(r.out+(r.c!==undefined?` ${r.c}м`:''));if(r.end||log.length>=MAXW||Date.now()-t0>100000)break}
+console.log(log.length,'|',log.join(' | '))}
+await b.close()})()

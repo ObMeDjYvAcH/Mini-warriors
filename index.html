@@ -1289,25 +1289,54 @@ let saved = null;
 function idle() { saved = load(); $('#play').textContent = saved ? `Две миссии: дальше миссия ${saved.mi + 1}` : 'Две миссии'; const sw = loadWar(); $('#warB').textContent = sw ? `Бесконечная война: волна ${(sw.won ?? sw.row) + 1}` : 'Бесконечная война'; $('#fresh').hidden = !saved; if (saved) readCamp(saved); else { mi = 0; up = { men: 0 }; lvl = UNIT.map(() => 0); roster = [...SQUADS0]; } buildWorld(mapNow()); clearAll(); [tx, tz] = M.cam; dist = W < H ? 128 : 88; place(roster); placeCam(); }
 const first = () => { audioOn(); hint = 0; newGame(); say('Нажми на свой отряд с синим флагом', 99); };
 $('#play').onclick = () => { if (!saved) return first(); audioOn(); readCamp(saved); start(); }; $('#fresh').onclick = first; $('#again1').onclick = () => start();
-$('#pz').onclick = () => { if (busy()) return; paused = !view(); $('#pzC').textContent = net ? `Код комнаты: ${net.code}` : ''; if (view()) { select(null); drag = null; } $('#pause').hidden = false; }; $('#res').onclick = () => { paused = false; $('#pause').hidden = true; }; $('#go').onclick = () => { if (phase !== 'rest' || paused) return; if (net && (net.on || view())) { net.rd[me()] = 1; if (view()) net.msg({ t: 'rdy' }); else if (net.rd[1]) restT = 0; hud(); } else restT = 0; };
+$('#pz').onclick = () => { if (busy()) return; paused = !view(); $('#pzC').textContent = net ? `Код комнаты: ${net.code}. Связь ${net.ch.slow ? 'через сервер' : 'напрямую'}` : ''; if (view()) { select(null); drag = null; } $('#pause').hidden = false; }; $('#res').onclick = () => { paused = false; $('#pause').hidden = true; }; $('#go').onclick = () => { if (phase !== 'rest' || paused) return; if (net && (net.on || view())) { net.rd[me()] = 1; if (view()) net.msg({ t: 'rdy' }); else if (net.rd[1]) restT = 0; hud(); } else restT = 0; };
 
 // ───────── Игра вдвоём ─────────
 // Хост считает весь бой и рассылает снимки, друг шлёт приказы. Связь спрятана за openChannel, её можно заменить, не трогая остальное.
-const CO = { squads: 3, enemies: 1.75, coins: 1.5, fieldSquads: 10, fieldMen: 74, start: [0, 1], rate: 70, idle: 280, lost: 7000, gone: 25000, max: 3900 };
-const PAGE = 'https://obmedjyvach.github.io/Mini-warriors/', PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', ROOM = 'vily-i-luki-';
-const loadPeer = () => window.Peer ? Promise.resolve() : new Promise((ok, no) => { const e = document.createElement('script'); e.src = PEERJS; e.onload = ok; e.onerror = () => no(new Error('net')); document.head.append(e); });
-// WebRTC: телефоны соединяются напрямую, бесплатный сервер PeerJS только знакомит их по коду. Пакеты могут теряться, протокол выше это переживает
-async function openChannel(code, onData, isHost) {
-  await loadPeer(); const links = new Map(), last = new Map(); let shut = false, tm = 0, tries = 0;
-  const p = isHost ? new Peer(ROOM + code) : new Peer(), read = () => [...last.values()];
-  const wire = c => { links.set(c.connectionId, c); c.on('data', d => { last.set(c.connectionId, d); tries = 0; onData([d]); }); const off = () => { links.delete(c.connectionId); last.delete(c.connectionId); if (!isHost) again(); }; c.on('close', off); c.on('error', off); };
-  const dial = () => { if (shut || p.destroyed) return; if (p.disconnected) { p.reconnect(); return again(); } for (const c of links.values()) if (!c.open) { links.delete(c.connectionId); c.close(); } if (!links.size) wire(p.connect(ROOM + code, { reliable: false, serialization: 'json' })); again(); };
-  const again = () => { if (shut) return; clearTimeout(tm); tm = setTimeout(() => { if (![...links.values()].some(c => c.open)) dial(); }, Math.min(9000, 5000 + 1000 * tries++)); };
-  await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('net')), 15000); p.on('open', () => { clearTimeout(t); ok(); }); p.on('error', e => { clearTimeout(t); no(new Error(e.type === 'unavailable-id' ? 'taken' : 'net')); }); }).catch(e => { shut = true; p.destroy(); throw e; });
-  p.on('disconnected', () => { if (!shut) setTimeout(() => { if (!shut && !p.destroyed && p.disconnected) p.reconnect(); }, 2500); }); if (isHost) p.on('connection', wire); else { p.on('error', e => { if (e.type === 'peer-unavailable') ch.none = true; }); dial(); }
-  const ch = { read, none: false, get dead() { return p.destroyed && !shut; }, send: d => { for (const c of links.values()) if (c.open && !(c.dataChannel && c.dataChannel.bufferedAmount > 60000)) try { c.send(d); } catch (e) {} }, close: () => { shut = true; clearTimeout(tm); p.destroy(); } };
-  return ch;
+const CO = { squads: 3, enemies: 1.75, coins: 1.5, fieldSquads: 10, fieldMen: 74, start: [0, 1], rate: 70, idle: 280, lost: 7000, gone: 60000, max: 3900 };
+const PAGE = 'https://obmedjyvach.github.io/Mini-warriors/', ROOM = 'vily-i-luki-', PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', MQTT = 'https://cdn.jsdelivr.net/npm/mqtt@5.18.1/dist/mqtt.min.js';
+const RELAY = window.TEST_RELAY || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const loadLib = (src, name) => window[name] ? Promise.resolve(true) : new Promise(ok => { const e = document.createElement('script'); e.src = src; e.onload = () => ok(!!window[name]); e.onerror = () => { e.remove(); ok(false); }; document.head.append(e); });
+// Два пути сразу, как в игре про танки: прямой телефон — телефон (WebRTC через PeerJS) и запасной через общедоступный сервер MQTT,
+// потому что мобильные сети часто не пускают прямой. Пакеты могут теряться, повторяться и обгонять друг друга: mkNet это переживает.
+function openChannel(code, onData, isHost) {
+  const links = new Map(), relays = [], topic = 'vily-i-luki/1/' + code + '/', id = ROOM + code; let shut = false, peer = null, via = null, inAt = -1e9, relayT = 0, relayUp = 0, noPeer = false, nextDial = 0, wait = 1500, opened = false, dialing = 0;
+  const got = d => { if (!shut && d && typeof d === 'object') onData([d]); }, now = () => performance.now(), live = () => [...links.values()].filter(c => c.open), publish = (c, d) => c.publish(topic + (isHost ? 'g' : 'h'), JSON.stringify(d));
+  const wire = c => { links.set(c.connectionId, c); c.on('open', () => { wait = 1500; }); c.on('data', d => { inAt = now(); noPeer = false; got(d); }); const off = () => links.delete(c.connectionId); c.on('close', off); c.on('error', off); };
+  function dial() { // друг стучится к хосту, пока прямой связи нет; паузы между попытками растут
+    if (shut || isHost || !peer || !peer.open || live().length || now() < nextDial) return; for (const c of [...links.values()]) { links.delete(c.connectionId); try { c.close(); } catch (e) {} }
+    wire(peer.connect(id, { reliable: false, serialization: 'json' })); nextDial = now() + 9000 + wait; wait = Math.min(20000, wait * 2);
+  }
+  const ch = {
+    dead: false, get slow() { return now() - inAt > 2500; }, get none() { return noPeer && relayUp > 0 && now() - relayUp > 5000; },
+    send(d) {
+      for (const c of live()) if (!(c.dataChannel && c.dataChannel.bufferedAmount > 60000)) try { c.send(d); } catch (e) {}
+      if (!ch.slow && !d.q || isHost && !via || !d.q && now() - relayT < 110) return; relayT = now(); // прямой путь молчит — дублируем через сервер, но реже
+      for (const c of via && via.connected ? [via] : relays) if (c.connected) publish(c, d);
+    },
+    close() { shut = true; clearInterval(iv); if (peer) peer.destroy(); for (const c of relays) c.end(true); },
+    wake() { if (shut) return; nextDial = 0; wait = 1500; inAt = -1e9; if (peer && peer.open) peer.disconnect(); for (const c of relays) c.end(true, () => { if (!shut) c.reconnect(); }); } // вернулись из другого приложения: старые соединения могли тихо умереть
+  };
+  const iv = setInterval(dial, 1000);
+  return new Promise((ok, no) => {
+    const yes = () => { if (!opened) { opened = true; ok(ch); } }, bad = m => { if (!opened) { opened = true; ch.close(); no(new Error(m)); } }; let peerOff = false;
+    const check = () => { if (relayUp && (!isHost || peerOff)) yes(); }; // хост сначала узнаёт, свободен ли код
+    setTimeout(() => { peerOff = true; check(); bad('net'); }, 12000);
+    const mkPeer = () => {
+      if (shut) return; let p; try { p = peer = isHost ? new Peer(id) : new Peer(); } catch (e) { peerOff = true; return check(); }
+      p.on('open', () => { yes(); nextDial = 0; dial(); }); if (isHost) p.on('connection', wire);
+      p.on('disconnected', () => setTimeout(() => { if (!shut && !p.destroyed && p.disconnected) p.reconnect(); }, 1000)); p.on('close', () => { if (!shut) setTimeout(mkPeer, 4000); });
+      p.on('error', e => { if (e.type === 'unavailable-id' && isHost && !opened) return bad('taken'); if (e.type === 'peer-unavailable') { noPeer = true; nextDial = Math.min(nextDial, now() + wait); return; } peerOff = true; check(); });
+    };
+    loadLib(PEERJS, 'Peer').then(y => { if (y) mkPeer(); else { peerOff = noPeer = true; check(); } });
+    loadLib(MQTT, 'mqtt').then(y => {
+      if (!y || shut) return; const me = Math.random().toString(36).slice(2, 12);
+      RELAY.forEach((u, k) => { const c = window.mqtt.connect(u, { keepalive: 15, reconnectPeriod: 2000, connectTimeout: 8000, clean: true, resubscribe: false, queueQoSZero: false, clientId: 'vl' + me + k }); relays.push(c); c.on('error', () => {}); c.on('connect', () => c.subscribe(topic + (isHost ? 'h' : 'g'), () => { relayUp = relayUp || now(); check(); })); c.on('message', (t, m) => { let d; try { d = JSON.parse(m.toString()); } catch (e) { return; } via = c; got(d); }); });
+    });
+  });
 }
+{ let hid = 0; const wake = () => { const L = net; if (L && L.ch) { L.seen = L.seen && Date.now(); L.ch.wake(); } }; // после сворачивания даём связи время восстановиться
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (hid && Date.now() - hid > 3000) wake(); }); addEventListener('online', wake); }
 let net = null; // { host, code, on, ch, … }
 const view = () => !!(net && !net.host && war && war.co), me = () => net && !net.host ? 1 : 0, own = a => a && a.o ? 1 : 0;
 const mineA = a => !war || !war.co || own(a) === me() || (net && net.host && !net.on), mineS = s => mineA(s.ref);
@@ -1334,14 +1363,12 @@ function recv(L, d) {
   if (d.s && !L.host && net === L) unpack(String(d.s));
 }
 function pump() { // отправка и присмотр за связью
-  const L = net; if (!L || !L.ch) return; const now = Date.now(); L.data(L.ch.read());
-  if (net !== L) return; const fight = L.host && L.on && war && war.co && (phase === 'rest' || phase === 'fight' || phase === 'over');
+  const L = net; if (!L || !L.ch) return; const now = Date.now(); const fight = L.host && L.on && war && war.co && (phase === 'rest' || phase === 'fight' || phase === 'over');
   if (now - L.sent >= (fight ? CO.rate - 5 : L.dirty ? 60 : CO.idle)) {
     L.sent = now; L.dirty = false; const p = { h: L.host ? 'h' : 'g', i: L.i, j: L.pi, n: ++L.n, a: L.rx, c: [] }; if (fight) p.s = pack(); let left = CO.max - bytes(JSON.stringify(p)); for (const c of L.tx) { left -= bytes(JSON.stringify(c)) + 1; if (left < 0) break; p.c.push(c); } L.ch.send(p);
   }
   if (L.on && now - L.seen > CO.lost && L.host) { L.on = false; drop(L); }
-  if (!L.host) { const q = now - (L.seen || L.born); if (!L.pi || !L.seen) { if (now - L.born > 20000 || L.ch.none && !L.pi) { const b = L.busy; leaveNet(); netCard('Не получилось войти', b ? 'В этой комнате уже играют вдвоём.' : 'Комната с таким кодом не найдена. Проверь код и попроси друга не закрывать игру.', [['Ввести код ещё раз', askCode], ['В меню', toMenu]]); } } else if (q > CO.gone || L.ch.dead) hostGone(); else if (q > 2500 && war) { say('Связь прервалась. Ждём друга…', 2); } }
-  else if (L.ch.dead && !L.deadSaid) { L.deadSaid = true; L.on = false; if (war && war.co) drop(L); else { leaveNet(); netCard('Комната закрылась', 'Связь пропала. Создай комнату ещё раз.', [['В меню', toMenu]]); } }
+  if (!L.host) { const q = now - (L.seen || L.born); if (!L.pi || !L.seen) { if (now - L.born > 20000 || L.ch.none && !L.pi) { const b = L.busy; leaveNet(); netCard('Не получилось войти', b ? 'В этой комнате уже играют вдвоём.' : 'Комната с таким кодом не найдена. Проверь код и попроси друга не сворачивать игру.', [['Ввести код ещё раз', askCode], ['В меню', toMenu]]); } } else if (q > CO.gone && !document.hidden) hostGone(); else if (q > 2500 && war) { say('Связь прервалась. Ждём друга…', 2); } }
 }
 setInterval(pump, 50);
 function leaveNet() { const L = net; net = null; if (!L || !L.ch) return; L.ch.send({ h: L.host ? 'h' : 'g', i: L.i, j: L.pi, n: ++L.n, a: L.rx, c: [], q: 1 }); setTimeout(() => L.ch.close(), 600); }
@@ -1402,7 +1429,7 @@ function pack() {
 }
 function unpack(str) {
   if (!war || !['rest', 'fight', 'over'].includes(phase) || !net) return; let p = 0; const r1 = () => D64[str[p++]] || 0, r2 = () => r1() * 64 + r1(), rx = () => B.x0 + r2() / 4095 * (B.x1 - B.x0), rz = () => B.z0 + r2() / 4095 * (B.z1 - B.z0), rh = () => r1() / 64 * TAU;
-  if (r2() !== (net.b & 4095)) return; const t = r2(); if (t === net.bt) { return; } let dtS = ((t - net.bt + 4096) % 4096) / 50; const firstS = net.bt < 0; net.bt = t; if (firstS || dtS > 2) dtS = 0;
+  if (r2() !== (net.b & 4095)) return; const t = r2(); if (t === net.bt) { const f = D64[str[8]] || 0; net.hold = !!(f & 4); net.rd = [f & 1, f >> 1 & 1]; return; } /* хост на паузе: время стоит, меняются только флажки */ let dtS = ((t - net.bt + 4096) % 4096) / 50; const firstS = net.bt < 0; net.bt = t; if (firstS || dtS > 2) dtS = 0;
   const ph = PH[r1()] || 'fight', wv = r1(), rt = r2() / 10, fl = r1(); stats.kills = r2(); if (phase !== 'over') { phase = ph; if (ph === 'over') select(null); } wave = wv; restT = rt; net.rd = [fl & 1, fl >> 1 & 1]; net.hold = !!(fl & 4);
   const nh = r1(); for (let i = 0; i < nh; i++) { const v = r1() / .63, h = HOUSES[i]; if (!h) continue; if (v <= 0) { if (h.hp > 0) { burnt(h); h.hot = 1; puff(h.x, h.y + 2, h.z, 0x6a625a, 26, 2.2, .8, 1.8); say('Дом сгорел!', 2.5); } } else { if (v < h.hp - .5) { h.hot = 1.5; play('fire', .4); } h.hp = Math.min(100, v); } }
   const ns = r1(), live = new Set(), byId = new Map(squads.map(s => [s.nid, s])), todo = [];
@@ -1446,10 +1473,15 @@ async function host(save) {
   $('#pick').hidden = true; let live = true; netCard('Создаём комнату', 'Секунду…', [['Отмена', () => { live = false; leaveNet(); hideNet(); }]]);
   for (let k = 0; k < 4 && live; k++) {
     const L = mkNet(true, String(1000 + (Math.random() * 9000 | 0))); try { L.ch = await openChannel(L.code, d => { if (net === L) L.data(d); }, true); } catch (e) { if (e.message === 'taken') continue; break; }
-    if (!live) return L.ch.close(); L.save = save; net = L; netCard('Комната готова', 'Скажи этот код другу. Поход начнётся, как только он войдёт.', [['Отмена', () => { leaveNet(); hideNet(); }]], L.code); return;
+    if (!live) return L.ch.close(); L.save = save; net = L; netCard('Комната готова', 'Отправь другу ссылку или скажи код. Поход начнётся, как только он войдёт.', [['Отправить ссылку другу', () => shareRoom(L.code)], ['Отмена', () => { leaveNet(); hideNet(); }]], L.code); return;
   }
   if (live) netCard('Не получилось', NOROOM, [['В меню', hideNet]]);
 }
+async function shareRoom(code) { const url = PAGE + '#' + code, text = `Заходи в «Вилы и луки», код комнаты ${code}`; try { if (navigator.share) await navigator.share({ title: 'Вилы и луки', text, url }); else { await navigator.clipboard.writeText(url); say('Ссылка скопирована', 3); } } catch (e) { if (e.name !== 'AbortError') say(`Не скопировалось. Скажи другу код ${code}`, 4); } }
+function byLink() { // друг открыл ссылку с кодом комнаты
+  const m = /^#(\d{4})$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname + location.search); if (net || phase !== 'menu') return; netCard('Тебя зовут в поход', `Комната ${m[1]}. Друг уже ждёт.`, [['Войти', () => join(m[1])], ['В меню', hideNet]]);
+}
+addEventListener('hashchange', byLink);
 function askCode() {
   $('#pick').hidden = true; if (phase !== 'menu') toMenu(); const go = () => { if (i.value.length === 4) join(i.value); }, C = netCard('Код комнаты', 'Введи четыре цифры, которые назвал друг.', [['Войти', go], ['Назад', hideNet]]), i = document.createElement('input'); i.inputMode = 'numeric'; i.maxLength = 4; i.autocomplete = 'off'; i.placeholder = '0000'; i.setAttribute('aria-label', 'Код комнаты'); C.insertBefore(i, C.children[2]); const b = C.querySelector('button'); b.disabled = true; i.oninput = () => { i.value = i.value.replace(/\D/g, ''); b.disabled = i.value.length !== 4; }; i.onkeydown = e => { if (e.key === 'Enter') go(); }; i.focus();
 }
@@ -1496,7 +1528,7 @@ function tick(rdt) {
 function boot(d) {
   if (d && d.mi !== undefined && MAPS[d.mi] && d.wave !== undefined && d.houses.length === MAPS[d.mi].houses.length) { readCamp(d); hint = 9; start(d); }
   else idle();
-  placeCam(); requestAnimationFrame(frame);
+  placeCam(); requestAnimationFrame(frame); byLink();
 }
 const hot = window.claude && window.claude.hot; // при обновлении игры бой продолжается с начала текущей волны
 if (hot && hot.snapshot) hot.snapshot(() => !trial && !war && (phase === 'rest' || phase === 'fight') ? { mi, up, lvl, roster, wave, stats, squads: alive(0).map(s => [s.type, s.x, s.z, s.men.length]), houses: HOUSES.map(h => h.hp) } : {});

@@ -1,0 +1,1 @@
+const a=require('aedes')(),h=require('http').createServer(),W=require('ws');let n=0,by=0;a.on('publish',(p,c)=>{if(c){n++;by+=p.payload.length}});new W.Server({server:h}).on('connection',s=>a.handle(W.createWebSocketStream(s)));h.listen(9001,'127.0.0.1');setInterval(()=>{if(n)console.log(n,'msg/s',by,'B/s');n=by=0},1000)
