@@ -280,10 +280,10 @@ for (const t of TREES) { const i = Math.floor((t.x - B.x0) * 2), j = Math.floor(
 // предметы, в которых застревают стрелы. t: 0 — столб или конус (радиус r0 внизу, r1 вверху), 1 — крона, 2 — коробка (rise — подъём двускатной крыши)
 let OBJ = new Map();
 const okey = (x, z) => Math.floor(x / 2) * 1000 + Math.floor(z / 2);
-function addObj(o, R) { for (let i = Math.floor((o.x - R) / 2); i <= Math.floor((o.x + R) / 2); i++) for (let j = Math.floor((o.z - R) / 2); j <= Math.floor((o.z + R) / 2); j++) { const k = i * 1000 + j; if (!OBJ.has(k)) OBJ.set(k, []); OBJ.get(k).push(o); } }
+function addObj(o, R, to = OBJ) { for (let i = Math.floor((o.x - R) / 2); i <= Math.floor((o.x + R) / 2); i++) for (let j = Math.floor((o.z - R) / 2); j <= Math.floor((o.z + R) / 2); j++) { const k = i * 1000 + j; if (!to.has(k)) to.set(k, []); to.get(k).push(o); } }
 const post = (x, z, y0, y1, r0, r1 = r0) => addObj({ t: 0, x, z, y0, y1, r0, r1 }, Math.max(r0, r1));
 const crown = (x, y, z, r, ry) => addObj({ t: 1, x, y, z, r, ry }, r);
-const block = (x, z, a, w, l, y0, y1, rise = 0, h = null) => addObj({ t: 2, x, z, c: Math.cos(a), s: Math.sin(a), w: w / 2, l: l / 2, y0, y1, rise, h }, Math.hypot(w, l) / 2);
+const block = (x, z, a, w, l, y0, y1, rise = 0, h = null, fence = false) => addObj({ t: 2, x, z, c: Math.cos(a), s: Math.sin(a), w: w / 2, l: l / 2, y0, y1, rise, h, fence }, Math.hypot(w, l) / 2);
 function hitObj(x, y, z) {
   const L = OBJ.get(okey(x, z)); if (!L) return null;
   for (const o of L) {
@@ -296,7 +296,7 @@ function hitObj(x, y, z) {
 }
 const cellAt = (x, z) => { const i = Math.floor((x - B.x0) * 2), j = Math.floor((z - B.z0) * 2); return i < 0 || j < 0 || i >= FW || j >= FL ? 1 : fine[j * FW + i]; };
 
-const NW = B.x1 - B.x0, NL = B.z1 - B.z0, nav = new Float32Array(NW * NL); // 0 — стена, иначе цена клетки
+const NW = B.x1 - B.x0, NL = B.z1 - B.z0, navMen = new Float32Array(NW * NL), navBeast = new Float32Array(NW * NL); let nav = navMen; // 0 — стена, иначе цена клетки
 function gridNav() {
 for (let j = 0; j < NL; j++) for (let i = 0; i < NW; i++) {
   const x = B.x0 + i + .5, z = B.z0 + j + .5; let bad = cellAt(x, z) ? 1 : 0, near = 0;
@@ -307,6 +307,26 @@ const seen = new Uint8Array(NW * NL), st = [nIdx(...M.start[0][0])]; seen[st[0]]
 while (st.length) { const c = st.pop(), i = c % NW; for (const n of [i ? c - 1 : -1, i < NW - 1 ? c + 1 : -1, c - NW, c + NW]) if (n >= 0 && n < NW * NL && !seen[n] && nav[n]) { seen[n] = 1; st.push(n); } }
 for (let i = 0; i < NW * NL; i++) if (!seen[i]) nav[i] = 0;
 }
+// Зверь длинный, поэтому у него свои сетки: с запасом у стен и деревьев и с тем, что люди перешагивают (возы, стога, брёвна, валуны).
+const fineBeast = new Uint8Array(FW * FL), beastOK = (x, z) => { const i = Math.floor((x - B.x0) * 2), j = Math.floor((z - B.z0) * 2); return i >= 0 && j >= 0 && i < FW && j < FL && !fineBeast[j * FW + i]; };
+let SOLID = new Map(); // то же, что OBJ, но только у земли и с полем вокруг
+function pushOut(o, x, z, r, side = 0) { // на сколько сдвинуть круг радиуса r, чтобы он вышел из предмета
+  const dx = x - o.x, dz = z - o.z;
+  if (o.t === 0) { const d = Math.hypot(dx, dz) || .01, p = o.r0 + r - d; return p > 0 ? [dx / d * p, dz / d * p] : null; }
+  const a = dx * o.c - dz * o.s, b = dx * o.s + dz * o.c, pa = o.w + r - Math.abs(a), pb = o.l + r - Math.abs(b); if (pa <= 0 || pb <= 0) return null;
+  const q = side || Math.sign(a) || 1, pq = side ? o.w + r - a * side : pa; return side || pa < pb ? [o.c * q * pq, -o.s * q * pq] : [o.s * Math.sign(b) * pb, o.c * Math.sign(b) * pb];
+}
+function gridBeast() {
+  SOLID = new Map(); for (const o of new Set([...OBJ.values()].flat())) { if (o.t === 1) continue; const g = th(o.x, o.z); if (o.y0 < g + 1 && o.y1 > g + .3) addObj(o, (o.t ? Math.hypot(o.w, o.l) : o.r0) + (o.fence ? 1.8 : .8), SOLID); }
+  for (let j = 0; j < FL; j++) for (let i = 0; i < FW; i++) {
+    const x = B.x0 + (i + .5) / 2, z = B.z0 + (j + .5) / 2; let v = fine[j * FW + i];
+    for (let a = 0; a < 8 && !v; a++) v = cellAt(x + Math.cos(a * TAU / 8) * .5, z + Math.sin(a * TAU / 8) * .5);
+    if (!v) for (const o of SOLID.get(okey(x, z)) || []) if (!o.fence && pushOut(o, x, z, .45)) { v = 1; break; }
+    fineBeast[j * FW + i] = v;
+  }
+  for (let j = 0; j < NL; j++) for (let i = 0; i < NW; i++) { const x = B.x0 + i + .5, z = B.z0 + j + .5; let near = 0; for (let a = 0; a < 8; a++) if (!beastOK(x + Math.cos(a * TAU / 8), z + Math.sin(a * TAU / 8))) near++; navBeast[j * NW + i] = beastOK(x, z) ? navMen[j * NW + i] && navMen[j * NW + i] + near * .15 : 0; }
+}
+const asBeast = (on, f) => { nav = on ? navBeast : navMen; const v = f(); nav = navMen; return v; }; // искать путь по сетке зверя
 const nIdx = (x, z) => clamp(Math.floor(z - B.z0), 0, NL - 1) * NW + clamp(Math.floor(x - B.x0), 0, NW - 1);
 const navOK = (x, z) => x > B.x0 && x < B.x1 && z > B.z0 && z < B.z1 && nav[nIdx(x, z)] > 0;
 function freeNear(x, z, ok = () => true) {
@@ -452,15 +472,15 @@ function mkProps() { // мост, колодец, мельница, заборы
   const tw = new Set(WALLS.flatMap(w => [w[0] + ',' + w[1], w[2] + ',' + w[3]]));
   for (const q of tw) { const [x, z] = q.split(',').map(Number); add(cyl(1.6, 1.85, 5.6, 12), 0xaaa594, M4(x, 2.6, z), 0xd2ccb9); add(cyl(1.95, 1.75, .6, 12), 0xc3bdaa, M4(x, 5.5, z)); add(new THREE.ConeGeometry(2.1, 2.6, 12), 0x4f6f94, M4(x, 7.1, z), 0x7796b5); post(x, z, -1, 5.8, 1.85, 1.75); post(x, z, 5.8, 8.4, 2.05, .1); }
   for (const [x, z, r] of M.logs || []) for (const [o, h] of [[-.45, .3], [.45, .3], [0, .95]]) (o || block(x, z, r, 1.5, 3, 0, 1.2)), add(cyl(.36, .36, 3, 8), 0x7d5f42, M4(x + Math.cos(r) * o, th(x, z) + h, z - Math.sin(r) * o, 0, r, 0).multiply(M4(0, 0, 0, 1.571)), 0x99764f);
-  const fence = (ax, az, bx, bz2) => { const d = Math.hypot(bx - ax, bz2 - az), k = Math.max(1, Math.round(d / 1.8)), a = Math.atan2(bx - ax, bz2 - az); for (let i = 0; i <= k; i++) { const x = lerp(ax, bx, i / k), z = lerp(az, bz2, i / k); if (roadD(x, z) < 1.9) continue; add(box(.13, .9, .13), dk, M4(x, th(x, z) + .4, z)); if (i < k) { const x2 = lerp(ax, bx, (i + .5) / k), z2 = lerp(az, bz2, (i + .5) / k); block(x2, z2, a, .26, d / k, th(x2, z2) + .1, th(x2, z2) + .85); for (const h of [.35, .7]) add(box(.06, .09, d / k), wood, M4(x2, th(x2, z2) + h, z2, 0, a)); } } };
+  const fence = (ax, az, bx, bz2) => { const d = Math.hypot(bx - ax, bz2 - az), k = Math.max(1, Math.round(d / 1.8)), a = Math.atan2(bx - ax, bz2 - az); for (let i = 0; i <= k; i++) { const x = lerp(ax, bx, i / k), z = lerp(az, bz2, i / k); if (roadD(x, z) < 1.9) continue; add(box(.13, .9, .13), dk, M4(x, th(x, z) + .4, z)); if (i < k) { const x2 = lerp(ax, bx, (i + .5) / k), z2 = lerp(az, bz2, (i + .5) / k); block(x2, z2, a, .26, d / k, th(x2, z2) + .1, th(x2, z2) + .85, 0, null, true); for (const h of [.35, .7]) add(box(.06, .09, d / k), wood, M4(x2, th(x2, z2) + h, z2, 0, a)); } } };
   for (const [x, z, w, l] of FIELDS) { const a = x - w / 2 - .6, b = x + w / 2 + .6, c = z - l / 2 - .6, d = z + l / 2 + .6, s = Math.sign(x) || 1; if (s > 0) fence(a, c, a, d); else fence(b, c, b, d); fence(a, z > 0 ? c : d, b, z > 0 ? c : d); }
   for (const [x, z] of M.stacks) { const y = th(x, z); post(x, z, y, y + 1.1, 1.15, 1); crown(x, y + 1.05, z, .98, .88); add(cyl(1, 1.2, 1.1, 10), 0xc9a24d, M4(x, y + .5, z), 0xdcbb68); add(sph(1.02, 10, 6), 0xdcbb68, M4(x, y + 1.05, z, 0, 0, 0, 1, .9, 1), 0xe9cf86); }
   for (const [x, z, r] of M.carts) { block(x, z, r, 1.3, 2.2, .1, 1.3); add(box(1.3, .5, 2.2), wood, M4(x, .75, z, 0, r)); add(box(1.1, .5, 1.9), 0xdcbb68, M4(x, 1.1, z, 0, r)); for (const s of [-1, 1]) add(cyl(.5, .5, .12, 10), dk, M4(x + Math.cos(r) * .75 * s, .5, z - Math.sin(r) * .75 * s, 0, r, 1.57)); }
   for (const [x, z] of M.barrels) post(x, z, 0, .9, .34);
   for (const [x, z] of M.barrels) add(cyl(.34, .34, .8, 9), 0x8d6642, M4(x, .5, z), 0xa87c52);
   const ro = new THREE.IcosahedronGeometry(1, 1);
-  if (M.river) for (let i = 0; i < 130; i++) { const x = sr(-60, 60); let z = riverZ(x) + (sr() < .5 ? -1 : 1) * sr(3.3, 5), s = sr(.18, .6); if (i % 4 === 0) { z = sr(-56, 48); s *= .8; } if (Math.abs(x - BR.x) < 3.2 && i % 4) continue; if (roadD(x, z) < 2 || inField(x, z) || houseAt(x, z, 1) || wallD(x, z) < 2) continue; add(ro, 0x9b998c, M4(x, th(x, z) + s * .2, z, sr(0, 3), sr(0, 3), 0, s, s * .7, s * 1.1), 0xc6c3b4); }
-  for (let i = 0; i < (M.boulders || 14); i++) { const x = sr(-46, 46), z = sr(-56, 48), s = sr(.2, .75); if (roadD(x, z) < 2 || inField(x, z) || houseAt(x, z, 1) || wallD(x, z) < 2 || Math.abs(z - riverZ(x)) < 6) continue; add(ro, 0x9b998c, M4(x, th(x, z) + s * .2, z, sr(0, 3), sr(0, 3), 0, s, s * .75, s * 1.1), 0xc6c3b4); }
+  if (M.river) for (let i = 0; i < 130; i++) { const x = sr(-60, 60); let z = riverZ(x) + (sr() < .5 ? -1 : 1) * sr(3.3, 5), s = sr(.18, .6); if (i % 4 === 0) { z = sr(-56, 48); s *= .8; } if (Math.abs(x - BR.x) < 3.2 && i % 4) continue; if (roadD(x, z) < 2 || inField(x, z) || houseAt(x, z, 1) || wallD(x, z) < 2) continue; if (s > .3 && Math.abs(z - riverZ(x)) > 3.6) post(x, z, th(x, z) - .2, th(x, z) + s * .8, s, s * .4); add(ro, 0x9b998c, M4(x, th(x, z) + s * .2, z, sr(0, 3), sr(0, 3), 0, s, s * .7, s * 1.1), 0xc6c3b4); }
+  for (let i = 0; i < (M.boulders || 14); i++) { const x = sr(-46, 46), z = sr(-56, 48), s = sr(.2, .75); if (roadD(x, z) < 2 || inField(x, z) || houseAt(x, z, 1) || wallD(x, z) < 2 || Math.abs(z - riverZ(x)) < 6) continue; if (s > .3) post(x, z, th(x, z) - .2, th(x, z) + s * .85, s, s * .4); add(ro, 0x9b998c, M4(x, th(x, z) + s * .2, z, sr(0, 3), sr(0, 3), 0, s, s * .75, s * 1.1), 0xc6c3b4); }
   if (M.ford !== undefined) for (let i = 0; i < 9; i++) { const x = FORD.x - 4 + i, z = riverZ(x) + sr(-2.5, 2.5); add(cyl(.45, .5, .16, 7), 0xc0bdae, M4(x, WATER + .03, z, 0, sr(0, 3))); }
   solid(merge(P));
 }
@@ -526,7 +546,7 @@ function buildWorld(i) { // собираем локацию миссии, ста
     HILLS = M.hills; HOUSES = M.houses.map(h => ({ ...h })); FIELDS = M.fields; ROADS = M.roads; WALLS = M.walls || []; MILL = M.mill ? { x: M.mill[0], z: M.mill[1] } : null; WELL = M.well ? { x: M.well[0], z: M.well[1] } : null;
     BR = { x: M.bridge ?? 999, w: 2.3 }; FORD = { x: M.ford ?? 999, w: 5 }; bz = riverZ(BR.x); sails = null;
     scene.background.set(M.mist); scene.fog.color.set(M.mist); document.body.style.background = '#' + scene.background.getHexString(); sun.color.set(M.sun[0]); sun.intensity = M.sun[1]; hemi.color.set(M.sky[0]); hemi.groundColor.set(M.sky[1]); hemi.intensity = M.sky[2];
-    OBJ = new Map(); plantTrees(); gridFine(); gridNav(); mkGround(); if (M.river) mkWater(); mkProps(); if (MILL) mkSails(); mkTrees(); mkGrass(); mkHouses();
+    OBJ = new Map(); plantTrees(); gridFine(); gridNav(); mkGround(); if (M.river) mkWater(); mkProps(); if (MILL) mkSails(); mkTrees(); mkGrass(); mkHouses(); gridBeast();
   }
   renderer.shadowMap.needsUpdate = true;
 }
@@ -776,7 +796,7 @@ const alive = t => squads.filter(s => s.team === t);
 const housesUp = () => HOUSES.filter(h => h.hp > 0);
 function slotPos(s, i, x = s.x, z = s.z, h = s.h) {
   if (s.type === 3) { const f = i && i < 5, a = !i ? 0 : f ? i - 3 + .5 : i < 7 ? (i - 5.5) * 2.3 : i - 9.5, b = f ? .85 : i < 7 ? -.25 : -1.35; return [x + Math.sin(h) * b + Math.cos(h) * a, z + Math.cos(h) * b - Math.sin(h) * a]; } // шеренга: четверо спереди, остальные за ними
-  if (UNIT[s.type].beast) { const a = !i ? 0 : i % 2 ? -1.5 : 1.5, b = !i ? .8 : -1.2; return [x + Math.sin(h) * b + Math.cos(h) * a, z + Math.cos(h) * b - Math.sin(h) * a]; } // стая клином
+  if (UNIT[s.type].beast) { const a = !i ? 0 : i % 2 ? -1.6 : 1.6, b = !i ? .8 : -1.4; return [x + Math.sin(h) * b + Math.cos(h) * a, z + Math.cos(h) * b - Math.sin(h) * a]; } // стая клином
   if (!i) return [x, z]; const a = h + (i > 6 ? i : i - .5) * TAU / 6, r = i > 6 ? 2.7 : 1.55; return [x + Math.sin(a) * r, z + Math.cos(a) * r]; }
 function mkMan(s, x, z, lead, boss) {
   const u = UNIT[s.type]; if (u.beast) lead = false; const m = { s, mid: s.qn = ((s.qn || 0) + 1) % 64, type: s.type, lv: s.lv, L: LV[s.type][s.lv], team: s.team, x, z, vx: 0, vz: 0, h: s.h, lead, k: u.giant ? GIANT.size : (lead ? LEAD.size * (boss ? 1.45 : 1) : 1) * (u.size || 1), arm: LV[s.type][s.lv].arm + s.A.arm, giant: u.giant, rad: u.giant ? GIANT.rad : 0, slot: 0, ph: rnd(0, 6), fz: rnd(0, 6), cd: rnd(0, .6), atk: 0, aim: 0, draw: 0, foe: null, ft: rnd(0, .25), size: rnd(.94, 1.06), lineT: rnd(0, .3), via: null, kx: 0, kz: 0 };
@@ -803,7 +823,7 @@ const burnt = h => { arrows = arrows.filter(a => a.h !== h); h.hp = 0; h.roof.vi
 function say(t, d = 3.2) { const e = $('#msg'); e.textContent = t; e.classList.remove('off'); say.t = d; }
 
 // ───────── Приказы ─────────
-function goTo(s, x, z, mode = 'move') { const p = findPath(s.x, s.z, x, z); s.path = p; s.mode = p.length ? mode : 'idle'; return p.length; }
+function goTo(s, x, z, mode = 'move') { const p = asBeast(UNIT[s.type].beast, () => findPath(s.x, s.z, x, z)); s.path = p; s.mode = p.length ? mode : 'idle'; return p.length; }
 function order(s, x, z, far) { // far — приказ друга, пришёл по сети
   [x, z] = freeNear(x, z, (a, b) => squads.every(o => o === s || o.team || Math.hypot((o.dest ? o.dest[0] : o.x) - a, (o.dest ? o.dest[1] : o.z) - b) > gap()));
   if (!goTo(s, x, z)) return; s.dest = [x, z]; s.foe = null; const p = s.path, q = p.length > 1 ? p[p.length - 2] : [s.x, s.z], h = Math.atan2(x - q[0], z - q[1]);
@@ -873,13 +893,13 @@ function stepSquad(s, dt) {
     else {
       const f = s.foe, d = Math.hypot(f.cx - s.x, f.cz - s.z), stop = arch && s.team && quiet > 40 ? 1.2 : arch ? rangeTo(s, f.cx, f.cz) * .92 * clamp(1.45 - (s.miss || 0) * .15, .1, 1) : s.type === 3 ? 2.9 : 1.4;
       const wait = s.type === POACH && d < 30 && (s.t0 || 0) < 14 && squads.some(g => g.team && !UNIT[g.type].ranged && g.cx !== undefined && Math.hypot(g.cx - s.x, g.cz - s.z) < 15 && Math.hypot(g.cx - f.cx, g.cz - f.cz) > d - 3); s.t0 = wait ? (s.t0 || 0) + dt : Math.max(0, (s.t0 || 0) - dt * .3); // браконьеры пропускают пехоту вперёд
-      s.rp = (s.rp || 0) - dt; if (d < stop || wait) s.path = []; else if (s.rp <= 0) { s.rp = .5 + d * .03; s.path = u.beast ? wolfPath(s, f, d) : findPath(s.x, s.z, f.cx, f.cz); }
+      s.rp = (s.rp || 0) - dt; if (d < stop || wait) s.path = []; else if (s.rp <= 0) { s.rp = .5 + d * .03; s.path = u.beast ? asBeast(true, () => wolfPath(s, f, d)) : findPath(s.x, s.z, f.cx, f.cz); }
     }
   }
   if (s.path.length) {
     const [tx, tz] = s.path[0], dx = tx - s.x, dz = tz - s.z, d = Math.hypot(dx, dz), lag = Math.hypot(s.cx - s.x, s.cz - s.z);
     const v = runs(s) * ((u.giant || u.alpha) && (s.men[0].held > 0 || s.men[0].atk > .3) ? .08 : 1) * clamp(1.25 - lag / 4.5, .08, 1) * (inFord(s.x, s.z) ? .55 : 1), st = Math.min(d, v * dt);
-    if (d > .05) { s.x += dx / d * st; s.z += dz / d * st; s.h += wrap(Math.atan2(dx, dz) - s.h) * Math.min(1, dt * 5); }
+    if (d > .05) { s.x += dx / d * st; s.z += dz / d * st; s.h += wrap(Math.atan2(dx, dz) - s.h) * Math.min(1, dt * (u.beast ? 3 : 5)); }
     const l = s.trail[s.trail.length - 1]; if (!l || Math.hypot(l[0] - s.x, l[1] - s.z) > .8) { s.trail.push([s.x, s.z]); if (s.trail.length > 26) s.trail.shift(); }
     if (d - st < .12) { s.path.shift(); if (!s.path.length && s.mode !== 'attack') { s.mode = 'idle'; s.dest = null; } }
   }
@@ -917,12 +937,12 @@ function stepMan(m, dt) {
     const near = f && Math.hypot(f.x - m.x, f.z - m.z) - f.rad < SPEAR.near + (m.scale - 1) * .6; m.close = clamp((m.close || 0) + (near ? dt : f && Math.hypot(f.x - m.x, f.z - m.z) - f.rad < 3 ? 0 : -dt * 1.5), 0, SPEAR.hold + 1.5);
     m.weak = clamp((m.weak || 0) + (m.close > SPEAR.hold ? dt : -dt) * 3, 0, 1); m.rank = m.slot === 0 || m.slot > 4 ? 1 : 0; m.brace = clamp((m.brace || 0) + (s.still > .25 && (f || s.still > .5) || f && s.mode === 'attack' ? dt : -dt) * 3.5, 0, 1);
   }
-  if (!walkOK(gx, gz)) for (const k of [.6, .3, 0]) { const a = lerp(s.x, gx, k), b = lerp(s.z, gz, k); if (walkOK(a, b) || !k) { gx = a; gz = b; break; } }
+  const ok = u.beast ? beastOK : walkOK; if (!ok(gx, gz)) for (const k of [.6, .3, 0]) { const a = lerp(s.x, gx, k), b = lerp(s.z, gz, k); if (ok(a, b) || !k) { gx = a; gz = b; break; } }
   if (f) {
     const d = Math.hypot(f.x - m.x, f.z - m.z), reach = (u.reach + (m.L.reach || 0)) * (m.lead && !u.giant ? 1.15 : 1) + (f.boss ? .4 : 0) + f.rad, moving = s.mode === 'move' || s.mode === 'raid' || u.beast && s.path.length > 0 && f.s !== s.foe, leash = Math.hypot(f.x - s.x, f.z - s.z) < (s.mode === 'attack' ? 11 : 9.5);
     if (d < reach) { m.melee = fight = true; if (!moving) { // держим дистанцию вил: подшаг, отход, шаг вбок
         const hold = spear && m.weak < .5; if (hold && s.mode !== 'attack') { gx = lerp(gx, m.x, .3); gz = lerp(gz, m.z, .3); } else {
-        const a = Math.atan2(m.x - f.x, m.z - f.z) + Math.sin(T * 1.1 + m.fz) * .3, w = u.ranged ? .8 + f.rad : hold ? reach * .88 : spear ? 1.7 : reach * (m.atk > .35 ? .72 : .84 + .1 * Math.sin(T * 2.6 + m.fz * 2)); gx = f.x + Math.sin(a) * w; gz = f.z + Math.cos(a) * w; if (!walkOK(gx, gz)) { gx = m.x; gz = m.z; } } }
+        const a = Math.atan2(m.x - f.x, m.z - f.z) + Math.sin(T * 1.1 + m.fz) * .3, w = u.ranged ? .8 + f.rad : hold ? reach * .88 : spear ? 1.7 : reach * (m.atk > .35 ? .72 : .84 + .1 * Math.sin(T * 2.6 + m.fz * 2)); gx = f.x + Math.sin(a) * w; gz = f.z + Math.cos(a) * w; if (!ok(gx, gz)) { gx = m.x; gz = m.z; } } }
       if (u.giant) { if (m.cd <= 0 && m.atk <= 0) { m.cd = u.cd * rnd(.9, 1.15); m.atk = 1; m.aN = (m.aN || 0) + 1; m.hitAt = GIANT.wind; const k = Math.min(1, GIANT.far / d); m.slam = [m.x + (f.x - m.x) * k, m.z + (f.z - m.z) * k]; warns.push({ x: m.slam[0], z: m.slam[1], t: 0, m }); play('roar', 1); } } else if (m.cd <= 0 && !m.par && s.flee === undefined && (!spear || m.brace > .6)) { m.cd = u.cd * rnd(.85, 1.25); m.atk = 1; m.aN = (m.aN || 0) + 1; m.hitAt = .2; m.vic = f; } }
     else if (!moving && leash && !u.ranged && m.clr && (!spear || s.mode === 'attack' && !s.path.length || m.weak > .5)) { const k = (d - reach * .8) / d; gx = m.x + (f.x - m.x) * k; gz = m.z + (f.z - m.z) * k; fight = true; }
   }
@@ -943,19 +963,61 @@ function stepMan(m, dt) {
       else hurt(v, dmg, vx, vz, push);
     }
   }
-  m.lineT -= dt; if (m.lineT <= 0) { m.lineT = .3; m.via = null; if (!fight && Math.hypot(gx - m.x, gz - m.z) > 1.5 && !clearLine(m.x, m.z, gx, gz, walkOK)) { for (let i = s.trail.length - 1; i >= 0; i--) if (clearLine(m.x, m.z, ...s.trail[i], walkOK)) { m.via = s.trail[i]; break; } if (!m.via) { const p = findPath(m.x, m.z, s.x, s.z); m.via = p[0] || null; m.lineT = .7; } } }
-  if (m.via) { [gx, gz] = m.via; if (Math.hypot(gx - m.x, gz - m.z) < .5) m.lineT = 0; }
+  m.lineT -= dt; if (m.lineT <= 0) { m.lineT = .3; m.via = null; if (!fight && Math.hypot(gx - m.x, gz - m.z) > 1.5 && !clearLine(m.x, m.z, gx, gz, ok)) { for (let i = s.trail.length - 1; i >= 0; i--) if (clearLine(m.x, m.z, ...s.trail[i], ok)) { m.via = s.trail[i]; break; } if (!m.via) { const p = asBeast(u.beast, () => findPath(m.x, m.z, s.x, s.z)); m.via = p[0] || null; m.lineT = .7; } } }
+  if (m.via) { [gx, gz] = m.via; if (Math.hypot(gx - m.x, gz - m.z) < (u.beast ? 1 : .5)) m.lineT = 0; }
+  if (u.beast) return prowl(m, gx, gz, fight, dt);
   const dx = gx - m.x, dz = gz - m.z, d = Math.hypot(dx, dz), v = runs(s) * (m.held > 0 ? .1 : 1) * (inFord(m.x, m.z) ? .6 : 1) * (fight ? .95 : 1.28) * Math.min(1, d / .7), q = Math.min(1, dt * 9);
   m.vx += ((d > .06 ? dx / d * v : 0) - m.vx) * q; m.vz += ((d > .06 ? dz / d * v : 0) - m.vz) * q;
   let nx = m.x + (m.vx + m.kx) * dt, nz2 = m.z + (m.vz + m.kz) * dt; m.kx *= Math.exp(-7 * dt); m.kz *= Math.exp(-7 * dt);
   move(m, nx, nz2);
-  const sp = Math.hypot(m.vx, m.vz); m.sp = sp; m.ph += sp * dt * 3.1 / (m.giant ? 2.2 : u.beast ? 1.05 * m.scale : 1);
+  const sp = Math.hypot(m.vx, m.vz); m.sp = sp; m.ph += sp * dt * 3.1 / (m.giant ? 2.2 : 1);
   const face = f && (m.melee || fight) ? Math.atan2(f.x - m.x, f.z - m.z) : u.ranged && s.aimAt ? Math.atan2(s.aimAt.cx - m.x, s.aimAt.cz - m.z) : sp > .5 ? Math.atan2(m.vx, m.vz) : s.alarm > 0 && m.L.block ? s.from : s.h; m.h += wrap(face - m.h) * Math.min(1, dt * 9);
   if (m.type === 4) { m.load = !(s.shot > 1.3 && !s.st) && !(s.st && !(m.rel > 0)) ? 1 : 0; m.crank = s.shot > .9; }
   const wantAim = u.ranged ? (s.aimAt && !m.melee && (m.type !== 4 || s.st || s.shot < .7) ? 1 : 0) : (f ? 1 : 0); m.aim += (wantAim - m.aim) * Math.min(1, dt * 7); if (!(m.rel > 0)) m.draw *= Math.exp(-20 * dt);
 }
-function move(m, x, z) { if (walkOK(x, z) || !walkOK(m.x, m.z)) { m.x = x; m.z = z; } else if (walkOK(x, m.z)) m.x = x; else if (walkOK(m.x, z)) m.z = z; m.x = clamp(m.x, B.x0 + .3, B.x1 - .3); m.z = clamp(m.z, B.z0 + .3, B.z1 - .3); }
-function separate() { for (let i = 0; i < men.length; i++) for (let j = i + 1; j < men.length; j++) { const a = men[i], b = men[j], dx = b.x - a.x; if (dx > 3.4 || dx < -3.4) continue; const dz = b.z - a.z, r = (a.giant || b.giant ? .44 : UNIT[a.type].ranged || UNIT[b.type].ranged ? .4 : a.team !== b.team ? .76 : a.foe && b.foe ? .5 : .4) * (a.scale + b.scale), d2 = dx * dx + dz * dz; if (d2 > r * r) continue; const d = Math.sqrt(d2) || .01, p = (r - d) * .35, wa = a.giant ? .03 : b.giant ? .97 : b.scale / (a.scale + b.scale); move(a, a.x - dx / d * p * wa * 2, a.z - dz / d * p * wa * 2); move(b, b.x + dx / d * p * (1 - wa) * 2, b.z + dz / d * p * (1 - wa) * 2); } }
+// ───────── Как бегут звери ─────────
+function prowl(m, gx, gz, fight, dt) { // зверь бежит туда, куда смотрит: доворачивает плавно и в крутом повороте притормаживает
+  const s = m.s, f = m.foe, dx = gx - m.x, dz = gz - m.z, d = Math.hypot(dx, dz), ox = m.x, oz = m.z, bite = m.melee && f && d < 2.2 && s.flee === undefined;
+  let v = runs(s) * (m.held > 0 ? .1 : 1) * (inFord(m.x, m.z) ? .6 : 1) * (fight ? .95 : 1.28), want = m.h, vx = 0, vz = 0;
+  if (bite) { want = Math.atan2(f.x - m.x, f.z - m.z); v = Math.min(v, 3.2, d * 4); if (d > .06) { vx = dx / d * v; vz = dz / d * v; } }
+  else if (d > .35) want = steer(m, Math.atan2(dx, dz), d, dt); else want = f ? Math.atan2(f.x - m.x, f.z - m.z) : s.h;
+  const e = wrap(want - m.h), R = lerp(9, 6, Math.min(1, (m.sp || 0) / 8)); m.turn = (m.turn || 0) + (clamp(e * 7, -R, R) - (m.turn || 0)) * Math.min(1, dt * 16); m.h += m.turn * dt;
+  if (!bite && d > .35) { v *= Math.min(1, d / 1.3) * clamp(.25 + .85 * Math.cos(e), .16, 1); vx = Math.sin(m.h) * v; vz = Math.cos(m.h) * v; }
+  if (!bite) { const c = Math.cos(m.turn * dt), n = Math.sin(m.turn * dt), x = m.vx * c + m.vz * n; m.vz = m.vz * c - m.vx * n; m.vx = x; } // скорость поворачивает вместе с телом, иначе зверя несёт боком
+  const q = Math.min(1, dt * 9); m.vx += (vx - m.vx) * q; m.vz += (vz - m.vz) * q;
+  move(m, m.x + (m.vx + m.kx) * dt, m.z + (m.vz + m.kz) * dt); m.kx *= Math.exp(-7 * dt); m.kz *= Math.exp(-7 * dt); if (!(m.free > 0)) nudge(m);
+  const go = Math.hypot(m.x - ox, m.z - oz) / dt; m.free = Math.max(0, (m.free || 0) - dt); m.stuck = v > 1 && !bite && !m.held && go < .4 ? (m.stuck || 0) + dt : 0; if (m.stuck > 1.2) { m.stuck = 0; m.free = .8; } // упёрся: ненадолго проходит как человек
+  m.sp = lerp(m.sp || 0, Math.min(go, Math.hypot(m.vx, m.vz)), Math.min(1, dt * 12)); lope(m, dt);
+  m.aim += ((f ? 1 : 0) - m.aim) * Math.min(1, dt * 7);
+}
+function steer(m, a, d, dt) { // впереди дерево или стена: выбираем ближайший свободный поворот и держимся выбранной стороны
+  m.sideT = (m.sideT || 0) - dt; const L = Math.min(d, 1.4 + (m.sp || 0) * .13), free = a => { for (let r = .5; ; r += .45) { const q = Math.min(r, L); if (!beastOK(m.x + Math.sin(a) * q, m.z + Math.cos(a) * q)) return false; if (q === L) return true; } };
+  if (!beastOK(m.x, m.z) || free(a)) return a; const p = m.sideT > 0 ? m.side : Math.sign(wrap(m.h - a)) || 1;
+  for (const w of [.35, .7, 1.05, 1.5]) for (const q of [p, -p]) if (free(a + w * q)) { m.side = q; m.sideT = .6; return a + w * q; }
+  return a;
+}
+const FORE = .7, REAR = -.45, GIRTH = .3; // где у зверя грудь и круп и какой он толщины (в размерах модели)
+function nudge(m) { // выталкиваем из предметов не только середину, но и морду с крупом
+  const k = m.scale; for (const q of [FORE, REAR]) {
+    const sn = Math.sin(m.h), cs = Math.cos(m.h), x = m.x + sn * q * k, z = m.z + cs * q * k;
+    for (const o of SOLID.get(okey(x, z)) || []) {
+      let side = 0; if (o.fence) { if (m.sp > 2 && Math.abs(sn * o.c - cs * o.s) > .4) continue; side = Math.sign((m.x - o.x) * o.c - (m.z - o.z) * o.s) || 1; if (Math.abs((x - o.x) * o.s + (z - o.z) * o.c) > o.l) continue; }
+      const p = pushOut(o, x, z, GIRTH * k, side); if (!p) continue; const l = Math.min(1, .25 / Math.hypot(p[0], p[1])); p[0] *= l; p[1] *= l; move(m, m.x + p[0] * .7, m.z + p[1] * .7); m.h += (p[0] * cs - p[1] * sn) * Math.sign(q) * .5;
+    }
+  }
+}
+function tilt(m, h, k) { // наклон земли под лапами: вдоль тела, поперёк и высота середины
+  const sn = Math.sin(h), cs = Math.cos(h), a = .45 * k, b = .25 * k, f = hv(m.x + sn * a, m.z + cs * a), r = hv(m.x - sn * a, m.z - cs * a), u = hv(m.x + cs * b, m.z - sn * b), w = hv(m.x - cs * b, m.z + sn * b);
+  return [clamp(-Math.atan2(f - r, 2 * a), -.8, .8), clamp(Math.atan2(u - w, 2 * b), -.8, .8) * .7, Math.max((f + r) / 2, hv(m.x, m.z) - .05)];
+}
+function lope(m, dt) { // шаг, наклон по склону и прыжок через плетень; общее для боя и для экрана друга
+  const run = clamp(m.sp / 4.5, 0, 1); m.ph += m.sp * dt * lerp(4.4, 2.9, run) / m.scale;
+  const [a, b] = tilt(m, m.h, m.scale), q = Math.min(1, dt * 14); m.tp = lerp(m.tp ?? a, a, q); m.tr = lerp(m.tr ?? b, b, q);
+  let j = 0; if (m.sp > 2) for (const o of SOLID.get(okey(m.x, m.z)) || []) if (o.fence) { const x = m.x - o.x, z = m.z - o.z, c = Math.abs(x * o.c - z * o.s) / (1.25 * m.scale); if (c < 1 && Math.abs(x * o.s + z * o.c) < o.l + .3) j = Math.max(j, (1 - c * c) * ss(.3, .6, Math.abs(Math.sin(m.h) * o.c - Math.cos(m.h) * o.s))); }
+  m.hop = lerp(m.hop || 0, j, Math.min(1, dt * 22));
+}
+function move(m, x, z) { const ok = UNIT[m.type].beast && !(m.free > 0) ? beastOK : walkOK; if (ok(x, z) || !ok(m.x, m.z) && (walkOK(x, z) || !walkOK(m.x, m.z))) { m.x = x; m.z = z; } else if (ok(x, m.z)) m.x = x; else if (ok(m.x, z)) m.z = z; m.x = clamp(m.x, B.x0 + .3, B.x1 - .3); m.z = clamp(m.z, B.z0 + .3, B.z1 - .3); }
+function separate() { for (let i = 0; i < men.length; i++) for (let j = i + 1; j < men.length; j++) { const a = men[i], b = men[j], dx = b.x - a.x; if (dx > 3.4 || dx < -3.4) continue; const dz = b.z - a.z, r = (a.giant || b.giant ? .44 : a.team === b.team && UNIT[a.type].beast && UNIT[b.type].beast ? .64 : UNIT[a.type].ranged || UNIT[b.type].ranged ? .4 : a.team !== b.team ? .76 : a.foe && b.foe ? .5 : .4) * (a.scale + b.scale), d2 = dx * dx + dz * dz; if (d2 > r * r) continue; const d = Math.sqrt(d2) || .01, p = (r - d) * .35, wa = a.giant ? .03 : b.giant ? .97 : b.scale / (a.scale + b.scale); move(a, a.x - dx / d * p * wa * 2, a.z - dz / d * p * wa * 2); move(b, b.x + dx / d * p * (1 - wa) * 2, b.z + dz / d * p * (1 - wa) * 2); } }
 
 function stepArrows(dt) {
   for (let i = arrows.length - 1; i >= 0; i--) {
@@ -1031,12 +1093,18 @@ const mS = new THREE.Matrix4(), slash = a => { if (a <= 0) return 0; const t = 1
 const smash = a => { if (a <= 0) return 0; const t = (1 - a) * GIANT.time / GIANT.wind; return t < .9 ? -ss(0, .6, t) : t < 1 ? lerp(-1, 1, (t - .9) / .1) : 1 - ss(1.35, 2.05, t); }; // долгий замах, удар, пауза
 const thrust = a => { if (a <= 0) return 0; const t = 1 - a; return t < .27 ? -.75 * ss(0, .27, t) : t < .38 ? lerp(-.75, 1, (t - .27) / .11) : 1 - ss(.48, 1, t); }; // назад, резкий укол, возврат
 function drawWolf(m) {
-  const w = m.type === WHITEW ? 1 : 0, g = WOLVES[w].piv, W5 = R.wolf.slice(w * 5, w * 5 + 5), y = hv(m.x, m.z), k = m.scale * m.size, run = clamp((m.sp || 0) / 4.5, 0, 1), dead = m.dead !== undefined, c = cc.copy(!w && m.fz % 1 < .34 ? WDARK : WHITE); if (m.flash > 0) c.multiplyScalar(1.6);
-  const b = dead ? 0 : thrust(m.atk), how = dead ? 0 : m.guard || 0, ph = m.ph, leg = (a, d) => dead ? d : Math.sin(ph + a) * .8 * run + b * -.35 * (d > 0 ? 1 : -.6);
-  if (dead) { const t = ss(0, .38, m.dead), sink = Math.max(0, m.dead - 9) * .25; cmp(mB, m.x, y + .28 * t * k - sink, m.z, 0, m.dh, 1.5 * t, k); }
-  else { cmp(mL, m.x + .14 * k, y + .07, m.z - .08 * k, 0, m.h, 0, k * .8, 1, k * 1.6); put(R.blob, mL); const l = b * .5 * k; cmp(mB, m.x + Math.sin(m.h) * l, y + (Math.max(0, Math.sin(ph)) * .16 * run + Math.max(0, b) * .22) * k, m.z + Math.cos(m.h) * l, Math.cos(ph) * .1 * run - b * .14 - (m.rec || 0) * .18 - how * .12, m.h, 0, k, k * (1 + Math.sin(T * 2.2 + m.fz * 3) * .012), k); }
-  loc(W5[0], 0, 0, 0, 0, 0, 0, 1, 1, c); loc(W5[1], ...g.neck, dead ? .3 : lerp(Math.sin(T * 1.6 + m.fz) * .05 + run * .08 - m.aim * .1 - Math.max(0, -b) * .5 + Math.max(0, b) * .3, -.95 + Math.sin(T * 9) * .02, how), dead ? 0 : Math.sin(T * .9 + m.fz * 2) * .18 * (1 - run) * (1 - m.aim), 0, 1, 1, c); loc(W5[2], ...g.tail, dead ? -.2 : run * .7 + Math.sin(ph) * .12 * run + how * .3, dead ? 0 : Math.sin(T * 2 + m.fz) * .15, 0, 1, 1, c);
-  for (const s of [1, -1]) { loc(W5[3], s * g.front[0], g.front[1], g.front[2], leg(s * .3, .3), 0, 0, 1, 1, c); loc(W5[4], s * g.hind[0], g.hind[1], g.hind[2], leg(2.6 + s * .3, -.3), 0, 0, 1, 1, c); }
+  const w = m.type === WHITEW ? 1 : 0, g = WOLVES[w].piv, W5 = R.wolf.slice(w * 5, w * 5 + 5), k = m.scale * m.size, run = clamp((m.sp || 0) / 4.5, 0, 1), dead = m.dead !== undefined, c = cc.copy(!w && m.fz % 1 < .34 ? WDARK : WHITE); if (m.flash > 0) c.multiplyScalar(1.6);
+  const b = dead ? 0 : thrust(m.atk), how = dead ? 0 : m.guard || 0, ph = m.ph, gal = ss(.5, .9, run), swing = .85 * Math.sqrt(run), hop = dead ? 0 : m.hop || 0, turn = dead ? 0 : clamp(m.turn || 0, -6, 6);
+  const [tp, tr, y] = tilt(m, dead ? m.dh : m.h, k), pt = dead ? tp : m.tp ?? tp, rl = dead ? tr : m.tr ?? tr, leg = (a, d) => dead ? d : Math.sin(ph + a) * swing * (1 - hop) - hop * 1.1 * Math.sign(d) + b * -.35 * (d > 0 ? 1 : -.6);
+  if (dead) { const t = ss(0, .38, m.dead), sink = Math.max(0, m.dead - 9) * .25; cmp(mB, m.x, y + .28 * t * k - sink, m.z, pt, m.dh, 1.5 * t + rl, k); }
+  else {
+    cmp(mL, m.x + .14 * k, y + .07, m.z - .08 * k, pt, m.h, rl, k * .8, 1, k * 1.6); put(R.blob, mL); const l = b * .5 * k;
+    cmp(mB, m.x + Math.sin(m.h) * l, y - Math.sin(pt) * l + (Math.max(0, Math.sin(ph)) * .17 * run * gal + Math.abs(Math.sin(ph)) * .05 * run * (1 - gal) + Math.max(0, b) * .22 + hop * .7) * k, m.z + Math.cos(m.h) * l, pt + Math.cos(ph) * .12 * run * gal - b * .14 - (m.rec || 0) * .18 - how * .12, m.h, rl - turn * run * .045, k, k * (1 + Math.sin(T * 2.2 + m.fz * 3) * .012), k);
+  }
+  const hx = dead ? .3 : lerp(Math.sin(T * 1.6 + m.fz) * .05 + run * .08 - pt * .35 - Math.cos(ph) * .07 * run * gal - m.aim * .1 - Math.max(0, -b) * .5 + Math.max(0, b) * .3, -.95 + Math.sin(T * 9) * .02, how), hy = dead ? 0 : Math.sin(T * .9 + m.fz * 2) * .18 * (1 - run) * (1 - m.aim) + turn * .07;
+  loc(W5[0], 0, 0, 0, 0, 0, 0, 1, 1, c); loc(W5[1], ...g.neck, hx, hy, 0, 1, 1, c); loc(W5[2], ...g.tail, dead ? -.2 : run * .7 + Math.sin(ph) * .12 * run + how * .3, dead ? 0 : Math.sin(T * 2 + m.fz) * .15 * (1 - run * .5) - turn * .08, 0, 1, 1, c);
+  // рысью лапы идут накрест, в галопе передние и задние парами
+  for (const s of [1, -1]) { loc(W5[3], s * g.front[0], g.front[1], g.front[2], leg(s > 0 ? .3 * gal : lerp(-Math.PI, -.3, gal), .3), 0, 0, 1, 1, c); loc(W5[4], s * g.hind[0], g.hind[1], g.hind[2], leg(s > 0 ? lerp(Math.PI, 2.9, gal) : 2.3 * gal, -.3), 0, 0, 1, 1, c); }
   pinsOf(m);
 }
 function pinsOf(m) { if (m.pins) for (let i = m.pins.length - 1; i >= 0; i--) { const p = m.pins[i], f = clamp((LIE + FADE - p.t) / FADE, 0, 1); if (!f) { m.pins.splice(i, 1); continue; } cmp(mL, -Math.sin(p.h) * p.r, p.y - Math.sin(p.p) * -.3, -Math.cos(p.h) * p.r, p.p, p.h, 0, m.giant ? .4 : .95); mO.multiplyMatrices(mB, mL); putArr(mO, f); } }
@@ -1607,7 +1675,7 @@ function unpack(str) {
 function fall(m) { const i = men.indexOf(m); if (i >= 0) men.splice(i, 1); m.hp = 0; if (m.type === WOLF && Object.values(M.spawn).some(q => Math.hypot(q[0] - m.x, q[1] - m.z) < 7)) return; /* убежал */ m.dead = 0; m.dh = m.h; m.vx = -Math.sin(m.h) * 2.5; m.vz = -Math.cos(m.h) * 2.5; bleed(m, m.vx, m.vz, 5); corpses.push(m); if (corpses.length > 90) corpses.shift(); play('die', .09); if (m.giant) { play('roar'); say(m.lv ? 'Вожак повержен!' : 'Людоед повержен!', 3); } if (m.type === WHITEW) alphaDown(); if (!m.team) stats.lost++; }
 function stepView(dt) { // у друга бой не считается заново: бойцы плавно идут к местам из снимков
   T += dt; for (const m of men) {
-    const u = UNIT[m.type]; m.age += dt; const q = Math.min(m.age, .22), px = m.tx + m.tvx * q, pz = m.tz + m.tvz * q, d = Math.hypot(px - m.x, pz - m.z), k = d > 5 ? 1 : Math.min(1, dt * 11), ox = m.x, oz = m.z; m.x += (px - m.x) * k; m.z += (pz - m.z) * k; m.vx = (m.x - ox) / dt; m.vz = (m.z - oz) / dt; m.sp = lerp(m.sp || 0, d > 5 ? 0 : Math.hypot(m.vx, m.vz), Math.min(1, dt * 8)); m.ph += m.sp * dt * 3.1 / (m.giant ? 2.2 : u.beast ? 1.05 * m.scale : 1); m.h += wrap(m.th - m.h) * Math.min(1, dt * 10);
+    const u = UNIT[m.type]; m.age += dt; const q = Math.min(m.age, .22), px = m.tx + m.tvx * q, pz = m.tz + m.tvz * q, d = Math.hypot(px - m.x, pz - m.z), k = d > 5 ? 1 : Math.min(1, dt * 11), ox = m.x, oz = m.z; m.x += (px - m.x) * k; m.z += (pz - m.z) * k; m.vx = (m.x - ox) / dt; m.vz = (m.z - oz) / dt; m.sp = lerp(m.sp || 0, d > 5 ? 0 : Math.hypot(m.vx, m.vz), Math.min(1, dt * 8)); const oh = m.h; m.h += wrap(m.th - m.h) * Math.min(1, dt * 10); if (u.beast) { m.turn = lerp(m.turn || 0, wrap(m.h - oh) / dt, Math.min(1, dt * 8)); lope(m, dt); } else m.ph += m.sp * dt * 3.1 / (m.giant ? 2.2 : 1);
     const to = (n, b, v) => { m[n] = clamp((m[n] || 0) + ((m.fl & b ? 1 : 0) - (m[n] || 0)) * Math.min(1, dt * v), 0, 1); }, dn = (n, r) => { m[n] = Math.max(0, (m[n] || 0) - dt / r); }; to('aim', 1, 7); to('guard', 4, 8); to('brace', 8, 5); to('weak', 16, 5); m.crank = m.fl & 2; m.load = m.fl & 32 ? 1 : 0; m.rank = m.slot === 0 || m.slot > 4 ? 1 : 0;
     dn('atk', u.giant ? GIANT.time : .62); dn('par', .4); dn('defl', .45); dn('rec', .45); dn('kick', .25); dn('bump', .25); if (m.flash > 0) m.flash -= dt; m.scale += (m.k - m.scale) * Math.min(1, dt * 3); if (u.ranged) m.draw = m.s.drawn && m.aim > .5 ? Math.min(1, m.draw + dt / u.draw) : m.draw * Math.exp(-20 * dt);
     if (m.pins) for (const p of m.pins) p.t += dt; if (m.shp) { for (const p of m.shp) p.t += dt; if (m.shp[0] && m.shp[0].t > LIE + FADE) m.shp.shift(); }
@@ -1688,7 +1756,7 @@ function boot(d) {
 const hot = window.claude && window.claude.hot; // при обновлении игры бой продолжается с начала текущей волны
 if (hot && hot.snapshot) hot.snapshot(() => !trial && !war && (phase === 'rest' || phase === 'fight') ? { mi, up, lvl, roster, wave, stats, squads: alive(0).map(s => [s.type, s.x, s.z, s.men.length]), houses: HOUSES.map(h => h.hp) } : {});
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.GAME = { get T() { return T; }, W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, campCard, openMap, squadCard, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
+window.GAME = { hv, hitObj, get T() { return T; }, W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, campCard, openMap, squadCard, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
 }
 </script>
 </body>
