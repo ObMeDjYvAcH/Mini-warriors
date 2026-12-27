@@ -11,7 +11,7 @@ for(;;){const r=await p.evaluate(async smart=>{const w=GAME.war,W=GAME.WAR,U=GAM
  while(camp&&left&&w.coins>=W.point+(w.army.some(a=>a.dead)?99:9)){w.coins-=W.point;w.pts++}
  if(camp)for(const a of [...w.army,...(w.heroes||[]).filter(Boolean)])if(!a.dead&&LV(a)[a.t]<2&&w[pk(a)]>=W.up[LV(a)[a.t]]){w[pk(a)]-=W.up[LV(a)[a.t]];LV(a)[a.t]++}
  if(w.open)for(const o of w.co?[0,1]:[0]){const l=[2,3,4].filter(t=>!w.open[o].includes(t));if(l.length)GAME.warAct(o,{k:'open',v:l[Math.random()*l.length|0]})}
- for(const a of w.army)for(const id of [...w.bag])if(!a.dead&&a.arts.length<2&&!a.arts.includes(id)&&(GAME.ARTS[id].for===undefined||GAME.ARTS[id].for===a.t)){a.arts.push(...w.bag.splice(w.bag.indexOf(id),1))}
+ for(const a of w.army)for(const id of [...w.bag].sort((x,y)=>GAME.ARTS[y].rar-GAME.ARTS[x].rar))if(!a.dead&&(GAME.fits?GAME.fits(a,id):a.arts.length<2&&!a.arts.includes(id)&&(GAME.ARTS[id].for===undefined||GAME.ARTS[id].for===a.t))){a.arts.push(...w.bag.splice(w.bag.indexOf(id),1))}
  const opt=[...w.rows[w.row][w.col].to];const pr={boss:9,squad:5,swap:w.open&&w.open[0].length>2&&w.army.some(a=>a.t<2)?5:w.open?.5:2.5,skill:3,train:left&&w.pts?6:0,art:2,coin:w.army.some(a=>a.dead)?4:1};opt.sort((x,y)=>(pr[w.rows[w.row+1][y].k]+Math.random()*2)-(pr[w.rows[w.row+1][x].k]+Math.random()*2));const c=opt[0],k=w.rows[w.row+1][c];GAME.warGo(c);if(!GAME.march)return{out:'NOMARCH',end:1};for(let i=0;i<400&&GAME.march;i++)GAME.mapTick(.05);
  while(GAME.info.phase=='map')await new Promise(r=>setTimeout(r,5));let t=0,o=0,mx=0,ms=0;const T0=performance.now();
  for(;t<600&&GAME.info.phase!='over';t+=.033){if((o-=.033)<0){o=1.5;if(smart)BOT();mx=Math.max(mx,GAME.men.length)}GAME.step(.033)}
