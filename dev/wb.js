@@ -1,6 +1,6 @@
 const {open,snap}=require('./run.js');(async()=>{const{b,p}=await open(200,200,1);const [A,B,MAXW,SM,CO]=process.argv.slice(2).map(Number);const t0=Date.now();
 await p.evaluate(()=>{const st=window.setTimeout;window.setTimeout=(f,t)=>st(f,0);
-window.BOT=()=>{for(const s of GAME.squads.filter(s=>!s.team)){const rg=GAME.UNIT[s.type].ranged;const near=GAME.squads.filter(f=>f.team&&f.cx!==undefined&&(rg||Math.hypot(f.cx-s.x,f.cz-s.z)<26||f.house&&f.mode=='idle')).sort((a,b)=>Math.hypot(a.cx-s.x,a.cz-s.z)-Math.hypot(b.cx-s.x,b.cz-s.z))[0];if(near&&s.foe!==near&&(!rg||near.cz>-14||near.mode=='idle'))GAME.orderAttack(s,near)}}});
+window.BOT=()=>{for(const s of GAME.squads.filter(s=>!s.team)){const rg=GAME.UNIT[s.type].ranged;const near=GAME.squads.filter(f=>f.team&&f.cx!==undefined&&(rg||Math.hypot(f.cx-s.x,f.cz-s.z)<26||f.house&&f.mode=='idle'||f.type==15)).sort((a,b)=>Math.hypot(a.cx-s.x,a.cz-s.z)-Math.hypot(b.cx-s.x,b.cz-s.z))[0];if(near&&s.foe!==near&&(!rg||near.cz>-14||near.mode=='idle'))GAME.orderAttack(s,near)}}});
 for(let g=0;g<20&&Date.now()-t0<95000;g++){await p.evaluate(([a,b,c])=>GAME.newWar([a,b],!!c),[A,B,CO]);let log=[];
 for(;;){const r=await p.evaluate(async smart=>{const w=GAME.war,W=GAME.WAR,U=GAME.UNIT,LV=a=>a.o?w.lvl2:w.lvl,pk=a=>a.o?'p2':'pts';
  for(const a of w.army)if(a.dead&&w.coins>=W.buy(w.row)){w.coins-=W.buy(w.row);a.dead=false}
