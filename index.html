@@ -148,7 +148,7 @@ const SLOTS = 2, NOART = { atk: 0, arm: 0, men: 0, hp: 0, spd: 0 }, artSum = ids
 const WAR = {
   cols: 5, ahead: 4, maxArmy: 6, fieldSquads: 7, fieldMen: 52,        // на поле одновременно не больше, остальные ждут
   budget: (n, elite) => (1.5 + .72 * n) * (elite ? 1.3 : 1), power: n => .6 + .035 * n, // сколько врагов и насколько они сильны
-  pay: 2, clean: 1, coins: 7, buy: n => 8 + Math.floor(n / 3), point: 14, up: [1, 2], bossEvery: 5, bossWaves: n => n < 10 ? 2 : 3  // монеты за бой, за все целые дома, за клетку с монетами; цены выкупа, очка и уровней
+  pay: 2, clean: 1, coins: 7, buy: n => 8 + Math.floor(n / 3), point: 14, up: [1, 2], campFoes: .65, bossEvery: 5, bossWaves: n => n < 10 ? 2 : 3  // монеты за бой, за все целые дома, за клетку с монетами; цены выкупа, очка и уровней; доля врагов в лагере
 };
 const ROMAN = ['I', 'II', 'III'];
 const LEAD = { hp: 2.6, dmg: 1.5, size: 1.34 };
@@ -1025,6 +1025,7 @@ const COIN = FI('<circle cx="20" cy="20" r="16" fill="#e8b33a" stroke="#9c6d14" 
 const QM = FI('<path d="M12 13q1-9 9-9t8 8q0 5-5 7-4 2-4 7" fill="none" stroke="#8a4fa8" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="34" r="3.300" fill="#8a4fa8"/>'), BANN = FI('<path d="M10 37V4" stroke="#6f5238" stroke-width="3.500" stroke-linecap="round"/><path d="M12 5h23l-6 8 6 8H12z" fill="#3f73a8"/><path d="M29 26v12m-6-6h12" stroke="#4d8a3a" stroke-width="4" stroke-linecap="round"/>');
 const SKULL = FI('<circle cx="20" cy="20" r="19" fill="#b0392f"/><path d="M9 18q0-11 11-11t11 11q0 6-4 8v5H13v-5q-4-2-4-8z" fill="#fff"/><circle cx="15.500" cy="18.500" r="3" fill="#b0392f"/><circle cx="24.500" cy="18.500" r="3" fill="#b0392f"/>');
 const SWAP = FI('<path d="M2 19 14 8l12 11h-3v15H5V19z" fill="#f3e3c0" stroke="#6f4a2c" stroke-width="2" stroke-linejoin="round"/><path d="M1 19.500 14 7.500l13 12" fill="none" stroke="#b9543a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 34v-9h6v9z" fill="#7d5a3c"/><path d="M30 37V21h-6l8.500-11L41 21h-5v16z" transform="translate(-2)" fill="#3fa33a" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/>');
+const TENT = FI('<path d="M20 6 2 36h36z" fill="#5f8fbd" stroke="#24507c" stroke-width="2" stroke-linejoin="round"/><path d="M20 14 12 36h16z" fill="#f3e3c0"/><path d="M20 8V1" stroke="#6f5238" stroke-width="2.500"/><path d="M13 37 28 19m-1 18L12 19" stroke="#4a4f52" stroke-width="3.500" stroke-linecap="round"/><path d="m12 30 6 5m10-5-6 5" stroke="#c08a22" stroke-width="3" stroke-linecap="round"/>');
 const KEY = FI('<circle cx="12" cy="20" r="8" fill="none" stroke="#c08a22" stroke-width="5"/><path d="M20 20h17m-5 0v8m-6-8v6" stroke="#c08a22" stroke-width="5" stroke-linecap="round"/>'), BACK = FI('<path d="M24 7 11 20l13 13" fill="none" stroke="#6b6a55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'), FLAG = FI('<path d="M9 38V4" stroke="#6f5238" stroke-width="4" stroke-linecap="round"/><path d="M11 5h26l-7 8 7 8H11z" fill="#a050c0" stroke="#fff" stroke-width="2"/>');
 const PAWN = FI('<path d="M20 26V2" stroke="#6f5238" stroke-width="2.500"/><path d="M21 2h15l-4 5 4 5H21z" fill="#3f73a8" stroke="#24507c"/><path d="M10 37q0-5 5-6 1-4 1-7h8q0 3 1 7 5 1 5 6z" fill="#f6f1e1" stroke="#3a4a5c" stroke-width="2"/><circle cx="20" cy="19" r="6.500" fill="#f6f1e1" stroke="#3a4a5c" stroke-width="2"/>');
 const UICON = '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#3f73a8"><circle cx="20" cy="11" r="6"/><path d="M9 35q0-16 11-16t11 16z"/></g><g fill="#6b97c2"><circle cx="7" cy="17" r="4"/><circle cx="33" cy="17" r="4"/><path d="M1 34q0-11 6-11 3 0 4 3-3 4-3 8zM39 34q0-11-6-11-3 0-4 3 3 4 3 8z"/></g></svg>';
@@ -1061,7 +1062,7 @@ const recK = () => war && war.co ? 'vil-rec2' : WR;
 const saveWar = () => { if (view()) return; try { war ? localStorage.setItem(war.co ? COS : WS, JSON.stringify({ ...war, cell: null, fight: null })) : localStorage.removeItem(WS); } catch (e) {} };
 const record = () => { try { return +localStorage.getItem(recK()) || 0; } catch (e) { return 0; } };
 const pickOf = a => a[(Math.random() * a.length) | 0], plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
-const PRIZE = { coin: ['Монеты', COIN], skill: ['Очко навыков', STAR], art: ['Артефакт', QM], squad: ['Новый отряд', BANN], swap: ['Замена отряда', SWAP], boss: ['Логово вожака', SKULL] };
+const PRIZE = { coin: ['Монеты', COIN], skill: ['Очко навыков', STAR], art: ['Артефакт', QM], squad: ['Новый отряд', BANN], swap: ['Замена отряда', SWAP], train: ['Тренировочный лагерь', TENT], boss: ['Логово вожака', SKULL] };
 // состав волны: набираем отряды, пока хватает бюджета
 function genWave(n, fac, elite, part = 1, calm = false) {
   let b = WAR.budget(n, elite) * part * (war && war.co ? CO.enemies : 1); const w = [], giants = 1 + Math.floor(n / 8) + (war && war.co && n > 7 ? 1 : 0), add = (t, c, lv = 0) => { w.push([t, lv]); b -= c; };
@@ -1076,12 +1077,13 @@ function genRow(n, prev) { // ряд клеток: из каждой клетк�
   if (n % WAR.bossEvery === 0) return [null, null, { k: 'boss', fac: 'b', map: pickOf([2, 3]), ws: bossWaves(n) }, null, null];
   let sq = n >= 3 && n - war.lastSq >= 4 && war.army.length < WAR.maxArmy && Math.random() < .55, sw = n >= 2 && n - (war.lastSw || 0) >= 3 && Math.random() < .6, row;
   for (let k = 0; k < 400; k++) {
-    row = Array.from({ length: WAR.cols }, () => Math.random() < .55 ? pickOf(['coin', 'coin', 'coin', 'skill', 'skill', 'skill', 'art', 'art']) : null); const at = (Math.random() * WAR.cols) | 0; if (sq) row[at] = 'squad'; if (sw) row[(at + 1 + (Math.random() * (WAR.cols - 1) | 0)) % WAR.cols] = 'swap';
+    row = Array.from({ length: WAR.cols }, () => Math.random() < .55 ? pickOf(['coin', 'coin', 'coin', 'skill', 'skill', 'skill', 'art', 'art']) : null); const at = (Math.random() * WAR.cols) | 0; if (sq) row[at] = 'squad'; if (sw) row[(at + 1 + (Math.random() * (WAR.cols - 1) | 0)) % WAR.cols] = 'swap'; if (campRow(n)) row[pickOf([1, 2, 3].filter(c => row[c] !== 'squad' && row[c] !== 'swap'))] = 'train'; // не с краю, чтобы дорога нашлась почти отовсюду
     if (row.filter(Boolean).length < 5 && row.filter(q => q === 'art').length < 3 && prev.every((p, c) => !p || new Set([c - 1, c, c + 1].map(i => row[i]).filter(Boolean)).size > 1)) break;
   }
   if (sq) war.lastSq = n; if (sw) war.lastSw = n;
-  return row.map(k => k && (() => { const fac = n > 1 && Math.random() < .3 ? 'h' : 'b'; return { k, fac, map: pickOf([0, 0, 1, 1, 2, 2, 3]), w: genWave(n, fac, k === 'art') }; })());
+  return row.map(k => k && (() => { const fac = n > 1 && Math.random() < .3 ? 'h' : 'b'; return { k, fac, map: pickOf([0, 0, 1, 1, 2, 2, 3]), w: genWave(n, fac, k === 'art', k === 'train' ? WAR.campFoes : 1) }; })());
 }
+const campRow = n => n % WAR.bossEvery === 2 || n % WAR.bossEvery === 4; // дважды на пути к вожаку, второй раз прямо перед ним
 const kinds = (row, cs) => new Set(cs.map(c => row[c].k)).size, exits = q => q && q.to || [];
 function linkRows(A, B) { // дороги между соседними рядами: без перекрёстков, но с выбором
   const bs = B.map((q, c) => q ? c : -1).filter(c => c >= 0); A.forEach((q, c) => { if (q) q.to = bs.length === 1 ? [...bs] : bs.filter(b => Math.abs(b - c) < 2); });
@@ -1090,16 +1092,17 @@ function linkRows(A, B) { // дороги между соседними ряда
 function growMap() {
   if (war.won === undefined) war.won = war.row; if (!war.sd) war.sd = 1 + (Math.random() * 1e6 | 0); // походы, сохранённые до новой карты
   for (let n = war.row + 1; n <= war.row + WAR.ahead; n++) if (!war.rows[n]) war.rows[n] = genRow(n, war.rows[n - 1]);
+  if (!war.camps) { war.camps = 1; for (const n in war.rows) if (+n > war.row && campRow(+n) && !war.rows[n].some(q => q && q.k === 'train')) { const q = [2, 1, 3].map(c => war.rows[n][c]).find(q => q && (q.k === 'coin' || q.k === 'skill')); if (q) q.k = 'train'; } } // походы, сохранённые до лагерей
   for (let n = war.row; n < war.row + WAR.ahead; n++) if (war.rows[n].some(q => q && !q.to)) linkRows(war.rows[n], war.rows[n + 1]);
   for (const k in war.rows) if (+k < war.row) delete war.rows[k];
 }
-function newWar(types, co) { war = { ...(co ? { co: 1, p2: 0, lvl2: UNIT.map(() => 0) } : {}), v: 1, won: 0, row: 0, col: 2, rows: { 0: [null, null, { k: 'camp', map: 0 }, null, null] }, army: (co ? [0, 1] : [0]).flatMap(o => types.map(t => ({ t, arts: [], dead: false, o }))), bag: [], coins: co ? 6 : 4, pts: 0, lvl: UNIT.map(() => 0), kills: 0, lastSq: 0, cell: null }; growMap(); openMap(); }
+function newWar(types, co) { war = { ...(co ? { co: 1, p2: 1, lvl2: UNIT.map(() => 0) } : {}), v: 1, won: 0, row: 0, col: 2, rows: { 0: [null, null, { k: 'camp', map: 0 }, null, null] }, army: (co ? [0, 1] : [0]).flatMap(o => types.map(t => ({ t, arts: [], dead: false, o }))), bag: [], coins: co ? 6 : 4, pts: 1, lvl: UNIT.map(() => 0), kills: 0, lastSq: 0, cell: null }; growMap(); openMap(); }
 function askWar() { // два первых отряда на выбор
   const opt = (go, skip) => UNIT.slice(0, OWN).map((u, i) => ({ icon: ICON[i], name: u.name, hint: u.hint, off: i === skip, go: () => { play('pick'); go(i); } }));
   ask('Первый отряд', 'Война начинается с двух отрядов. Кого берёшь первым?', opt(a => ask('Второй отряд', 'Лучше взять и ближних, и стрелков.', opt(b => { $('#pick').hidden = true; newWar([a, b]); }, a))));
 }
 function openMap() {
-  phase = 'map'; paused = false; trial = false; select(null); clearAll(); wSel = wHint = null; pzD = null; saveWar(); sendWar(); for (const q of ['#menu', '#hud', '#end', '#pause', '#pick', '#gal', '#sqd', '#net']) $(q).hidden = true; $('#ptrs').innerHTML = ''; $('#bars').innerHTML = ''; $('#msg').classList.add('off'); say.t = 0; $('#war').hidden = false; march = null; mapBuild(); drawMap(); mapSize(); mapTick(0);
+  phase = 'map'; paused = false; trial = false; select(null); clearAll(); wSel = wHint = null; pzD = null; saveWar(); sendWar(); for (const q of ['#menu', '#hud', '#end', '#pause', '#pick', '#gal', '#sqd', '#net']) $(q).hidden = true; $('#ptrs').innerHTML = ''; $('#bars').innerHTML = ''; $('#msg').classList.add('off'); say.t = 0; $('#war').hidden = false; march = null; mapBuild(); drawMap(); mapSize(); mapTick(0); if (inCamp()) squadCard(-1);
 }
 let wSel = null, wHint = null, sqI = 0, pzD = null; // wHint — куда показывает друг, pzD — награда, которую сейчас выбирают
 const PLACE = ['Деревня у реки', 'Лесной хутор', 'Горный перевал', 'Замок'];
@@ -1200,14 +1203,27 @@ function drawMap() {
     o.el.className = `pn ${ok ? 'can' : ''} ${ok && wSel === o.c ? 'sel' : ''} ${q.k === 'boss' ? 'boss' : ''}`; o.el.disabled = !ok; o.el.dataset.c = o.c; o.el.setAttribute('aria-label', `${PLACE[q.map]}, ${PRIZE[q.k][0]}`); o.el.onclick = () => { if (march) return; audioOn(); play('pick'); wSel = o.c; if (net && (net.on || view())) net.msg({ t: view() ? 'hint' : 'sel', c: wSel }); drawMap(); }; }
   const I = $('#wI'), q = wSel === null ? null : war.rows[war.row + 1][wSel]; I.className = !q ? 'x' : view() ? 'v' : '';
   if (!q) I.innerHTML = wHint !== null ? `<p>${view() ? 'Друг выбирает отмеченное флагом место.' : 'Друг хочет туда, где фиолетовый флаг.'} Нажми на место, чтобы посмотреть.</p>` : `<p>${war.row ? view() ? 'Дорогу выбирает хозяин комнаты. Нажми на место, и друг увидит, куда ты хочешь.' : 'Куда идём дальше? Нажми на место, к которому ведёт дорога.' : view() ? 'Дорогу выбирает хозяин комнаты. Нажми на место, и друг увидит, куда ты хочешь.' : 'Нажми на место впереди. Над ним видно награду, а вернуться назад нельзя.'}</p>`;
-  else { const cnt = {}, boss = q.k === 'boss', all = (q.ws || [q.w]).flat(); all.forEach(([t]) => cnt[t] = (cnt[t] || 0) + 1); I.innerHTML = `<p class="t">${PRIZE[q.k][0]}${q.k === 'coin' ? ` +${WAR.coins}` : ''}</p><p>${boss ? `${q.ws.length} ${plural(q.ws.length, 'волна', 'волны', 'волн')} подряд. Награда: артефакт, очко навыков и монеты` : `${PLACE[q.map]}. ${q.fac === 'b' ? 'Разбойники' : 'Чужое войско'}${q.k === 'art' ? ', их больше обычного' : ''}`}</p><div class="e">${Object.keys(cnt).map(t => `<span title="${UNIT[t].name}">${ICON[t]}×${cnt[t]}</span>`).join('')}</div>${view() ? `<p class="fw">${wHint === wSel ? 'Друг выбрал это же место' : 'Друг видит, что ты хочешь сюда'}</p>` : `<button>В путь</button>${wHint !== null ? `<p class="fw">${wHint === wSel ? 'Друг тоже хочет сюда' : 'Друг хочет в другое место'}</p>` : ''}`}`; const gb = I.querySelector('button'); if (gb) gb.onclick = () => { audioOn(); warGo(wSel); }; }
+  if (!q && inCamp()) { const pal = war.co && net && net.host && net.on && war.army.some(a => own(a) === 1 && !a.dead && canUp(a)); I.className = ''; I.innerHTML = `<p class="t">Войско в лагере</p><p>${wHint !== null ? view() ? 'Друг выбирает место с флагом.' : 'Друг хочет туда, где фиолетовый флаг.' : pal ? 'Друг ещё может потратить очки.' : 'Прокачай отряды, потом выбирай дорогу.'}</p><button>Прокачка</button>`; I.querySelector('button').onclick = () => { audioOn(); play('pick'); squadCard(-1); }; }
+  if (q) { const cnt = {}, boss = q.k === 'boss', all = (q.ws || [q.w]).flat(); all.forEach(([t]) => cnt[t] = (cnt[t] || 0) + 1); I.innerHTML = `<p class="t">${PRIZE[q.k][0]}${q.k === 'coin' ? ` +${WAR.coins}` : ''}</p><p>${boss ? `${q.ws.length} ${plural(q.ws.length, 'волна', 'волны', 'волн')} подряд. Награда: артефакт, очко навыков и монеты` : `${PLACE[q.map]}. ${q.fac === 'b' ? 'Разбойники' : 'Чужое войско'}${q.k === 'art' ? ', их больше обычного' : ''}${q.k === 'train' ? ', их меньше обычного. После победы можно потратить очки навыков' : ''}`}</p><div class="e">${Object.keys(cnt).map(t => `<span title="${UNIT[t].name}">${ICON[t]}×${cnt[t]}</span>`).join('')}</div>${view() ? `<p class="fw">${wHint === wSel ? 'Друг выбрал это же место' : 'Друг видит, что ты хочешь сюда'}</p>` : `<button>В путь</button>${wHint !== null ? `<p class="fw">${wHint === wSel ? 'Друг тоже хочет сюда' : 'Друг хочет в другое место'}</p>` : ''}`}`; const gb = I.querySelector('button'); if (gb) gb.onclick = () => { audioOn(); warGo(wSel); }; }
   const A = $('#wA'); const idx = war.army.map((a, i) => i).sort((x, y) => (own(war.army[x]) !== me()) - (own(war.army[y]) !== me()) || x - y); A.innerHTML = idx.map(i => war.army[i]).map(a => `<button class="${a.dead ? 'dead' : mineA(a) && (canUp(a) || canWear(a)) ? 'up' : ''} ${war.co && own(a) !== me() ? 'al' : ''}" aria-label="${UNIT[a.t].name}${a.dead ? ', погиб' : ''}">${a.dead ? '' : `<b>${ROMAN[lvOf(own(a))[a.t]]}</b>`}${ICON[a.t]}${a.dead ? '<small>Погиб</small>' : ''}<span class="sl">${slots(a)}</span></button>`).join(''); [...A.children].forEach((b, i) => b.onclick = () => { audioOn(); play('pick'); squadCard(idx[i]); });
 }
 const slots = a => Array.from({ length: SLOTS }, (_, i) => `<i>${a.arts[i] ? AIC[a.arts[i]] : ''}</i>`).join('');
-const upCost = a => WAR.up[lvOf(own(a))[a.t]], canUp = a => lvOf(own(a))[a.t] < 2 && ptsOf(own(a)) >= upCost(a), fits = (a, id) => (ARTS[id].for === undefined || ARTS[id].for === a.t) && !a.arts.includes(id), canWear = a => a.arts.length < SLOTS && war.bag.some(id => fits(a, id));
+const upCost = a => WAR.up[lvOf(own(a))[a.t]], inCamp = () => { const q = war && war.rows[war.row] && war.rows[war.row][war.col]; return !!q && q.k === 'train'; }, canUp = a => inCamp() && lvOf(own(a))[a.t] < 2 && ptsOf(own(a)) >= upCost(a), fits = (a, id) => (ARTS[id].for === undefined || ARTS[id].for === a.t) && !a.arts.includes(id), canWear = a => a.arts.length < SLOTS && war.bag.some(id => fits(a, id));
 const SUMT = { atk: ['к атаке'], arm: ['к броне'], hp: ['к здоровью'], men: ['боец в отряде'], spd: ['к скорости'] }, artText = id => Object.entries(ARTS[id].sum).map(([k, v]) => `+${String(v).replace('.', ',')} ${SUMT[k][0]}`).join(', ') + (ARTS[id].for !== undefined ? `, носят ${UNIT[ARTS[id].for].name.toLowerCase()}` : '');
+const points = n => `${n} ${plural(n, 'очко', 'очка', 'очков')}`;
+const buyPt = (i, pt) => `<button class="it" data-a="pt" data-i="${i}" ${war.coins < WAR.point ? 'disabled' : ''}>${COIN}<span>Купить очко навыков</span><small>Есть ${war.coins} ${plural(war.coins, 'монета', 'монеты', 'монет')} и ${points(pt)}</small><em>${WAR.point} мон.</em></button>`;
+function sqdShow(h, i) { // показать карточку и оживить кнопки; data-i — номер отряда, если карточка общая
+  const C = $('#sqd .card'), top = C.scrollTop; C.innerHTML = h + '<button data-a="ok">Готово</button>'; $('#sqd').hidden = false; C.scrollTop = top; const act = d => { if (view()) { net.msg({ t: 'act', ...d }); return; } if (warAct(0, d)) { drawMap(); squadCard(i); } };
+  for (const b of C.querySelectorAll('button')) b.onclick = () => { const d = b.dataset; if (d.a === 'ok') { $('#sqd').hidden = true; C.scrollTop = 0; play('pick'); return; } if (view()) play('pick'); act({ i: d.i !== undefined ? +d.i : i, k: d.a || (d.off !== undefined ? 'off' : 'on'), v: d.off !== undefined ? +d.off : d.on }); };
+}
+function campCard() { // лагерь: очки тратят только здесь, по строке на каждый вид своих отрядов
+  sqI = -1; const seen = new Set(), L = war.army.map((a, i) => [a, i]).filter(([a]) => { const k = own(a) * 10 + a.t; return mineA(a) && !a.dead && !seen.has(k) && seen.add(k); }), os = [...new Set(L.map(([a]) => own(a)))]; let h = `<h2>${TENT}<span>Тренировочный лагерь</span></h2><p>Уровень растёт у всех отрядов этого вида. Лишние очки останутся до следующего лагеря.</p>`;
+  for (const o of os) { const mine = L.filter(([a]) => own(a) === o), lw = lvOf(o), pt = ptsOf(o); h += `<h3>${o !== me() ? 'Отряды друга' : 'Твои отряды'}: ${points(pt)}</h3>` + mine.map(([a, i]) => { const l = lw[a.t], n = UNIT[a.t].name; return l < 2 ? `<button class="it on" data-a="up" data-i="${i}" ${canUp(a) ? '' : 'disabled'}>${ICON[a.t]}<span>${n} ${ROMAN[l]} → ${ROMAN[l + 1]}</span><small>${LV[a.t][l + 1].t}</small><em>${points(upCost(a))}</em></button>` : `<div class="it">${ICON[a.t]}<span>${n} ${ROMAN[l]}</span><small>Высший уровень</small></div>`; }).join('') + (mine.some(([a]) => lw[a.t] < 2) ? buyPt(mine[0][1], pt) : ''); }
+  sqdShow(h, -1);
+}
 function squadCard(i) { // отряд: сила, артефакты, уровень, выкуп
-  sqI = i; const a = war.army[i], lw = lvOf(own(a)), pt = ptsOf(own(a)), mn = mineA(a), u = UNIT[a.t], C = $('#sqd .card'), L = LV[a.t][lw[a.t]], A = artSum(a.arts), f = v => String(Math.round(v * 10) / 10).replace('.', ','), one = (n, v, p) => `<div><b>${f(v)}</b><small>${n}</small>${p ? `<br><em>+${f(p)}</em>` : ''}</div>`;
+  if (i < 0) return campCard();
+  sqI = i; const a = war.army[i], lw = lvOf(own(a)), pt = ptsOf(own(a)), mn = mineA(a), u = UNIT[a.t], L = LV[a.t][lw[a.t]], A = artSum(a.arts), f = v => String(Math.round(v * 10) / 10).replace('.', ','), one = (n, v, p) => `<div><b>${f(v)}</b><small>${n}</small>${p ? `<br><em>+${f(p)}</em>` : ''}</div>`;
   const base = u.ranged ? u.arrow : u.dmg, buy = WAR.buy(war.row), up = lw[a.t] < 2;
   let h = `<h2>${ICON[a.t]}<span>${u.name}${a.dead ? '' : ' ' + ROMAN[lw[a.t]]}</span></h2>${mn ? '' : '<p>Отряд друга</p>'}`;
   if (a.dead) h += `<p>Отряд погиб. Его артефакты вернутся вместе с ним.</p><div class="sl">${slots(a)}</div><button class="it on" data-a="buy" ${war.coins < buy ? 'disabled' : ''}>${COIN}<span>Выкупить отряд</span><small>У тебя ${war.coins} ${plural(war.coins, 'монета', 'монеты', 'монет')}</small><em>${buy} мон.</em></button>`;
@@ -1216,15 +1232,14 @@ function squadCard(i) { // отряд: сила, артефакты, урове�
     if (!mn) h += a.arts.map(id => `<div class="it on">${AIC[id]}<span>${ARTS[id].name}</span><small>${artText(id)}</small></div>`).join('') || '<div class="it em">Пока ничего не надето</div>';
     else { h += a.arts.map((id, k) => `<button class="it on" data-off="${k}">${AIC[id]}<span>${ARTS[id].name}</span><small>${artText(id)}</small><em>Снять</em></button>`).join('') || '<div class="it em">Пока ничего не надето</div>';
     const bag = [...new Set(war.bag)]; h += `<h3>В сумке</h3>` + (bag.map(id => { const n = war.bag.filter(q => q === id).length, why = a.arts.length >= SLOTS ? 'Мест нет' : a.arts.includes(id) ? 'Уже надет' : !fits(a, id) ? 'Не подходит' : 'Надеть'; return `<button class="it" data-on="${id}" ${why === 'Надеть' ? '' : 'disabled'}>${AIC[id]}<span>${ARTS[id].name}${n > 1 ? ` ×${n}` : ''}</span><small>${artText(id)}</small><em>${why}</em></button>`; }).join('') || '<div class="it em">Артефакты дают на клетках со знаком вопроса</div>');
-    h += `<h3>Уровень всех отрядов этого вида</h3>` + (up ? `<button class="it on" data-a="up" ${pt < upCost(a) ? 'disabled' : ''}>${STAR}<span>Поднять до ${ROMAN[lw[a.t] + 1]}</span><small>${LV[a.t][lw[a.t] + 1].t}</small><em>${upCost(a)} ${plural(upCost(a), 'очко', 'очка', 'очков')}</em></button><button class="it" data-a="pt" ${war.coins < WAR.point ? 'disabled' : ''}>${COIN}<span>Купить очко навыков</span><small>Есть ${war.coins} ${plural(war.coins, 'монета', 'монеты', 'монет')} и ${pt} ${plural(pt, 'очко', 'очка', 'очков')}</small><em>${WAR.point} мон.</em></button>` : '<div class="it em">Высший уровень</div>'); }
+    h += `<h3>Уровень всех отрядов этого вида</h3>` + (up && !inCamp() ? `<div class="it em">До уровня ${ROMAN[lw[a.t] + 1]} нужно ${points(upCost(a))}, у тебя ${pt}. Тратить их можно только в тренировочном лагере.</div>` : up ? `<button class="it on" data-a="up" ${pt < upCost(a) ? 'disabled' : ''}>${STAR}<span>Поднять до ${ROMAN[lw[a.t] + 1]}</span><small>${LV[a.t][lw[a.t] + 1].t}</small><em>${points(upCost(a))}</em></button>${buyPt(i, pt)}` : '<div class="it em">Высший уровень</div>'); }
   }
-  C.innerHTML = h + '<button data-a="ok">Готово</button>'; const top = C.scrollTop; $('#sqd').hidden = false; C.scrollTop = top; const act = d => { if (view()) { net.msg({ t: 'act', ...d }); return; } if (warAct(0, d)) { drawMap(); squadCard(i); } };
-  for (const b of C.querySelectorAll('button')) b.onclick = () => { const d = b.dataset; if (d.a === 'ok') { $('#sqd').hidden = true; C.scrollTop = 0; play('pick'); return; } if (view()) play('pick'); act({ i, k: d.a || (d.off !== undefined ? 'off' : 'on'), v: d.off !== undefined ? +d.off : d.on }); };
+  sqdShow(h, i);
 }
 function warAct(o, d) { // выкуп, артефакты и уровни; у друга те же правила, поэтому проверяем всё здесь
   const a = war.army[d.i]; if (!a || d.k !== 'buy' && (o ? own(a) !== 1 : !mineA(a))) return false; const w = own(a), lv = lvOf(w), buy = WAR.buy(war.row);
   if (d.k === 'buy' && a.dead && war.coins >= buy) { war.coins -= buy; a.dead = false; play('coin'); } else if (a.dead) return false;
-  else if (d.k === 'up' && canUp(a)) { addPts(w, -upCost(a)); lv[a.t]++; play('win', 1); } else if (d.k === 'pt' && war.coins >= WAR.point) { war.coins -= WAR.point; addPts(w, 1); play('coin'); }
+  else if (d.k === 'up' && canUp(a)) { addPts(w, -upCost(a)); lv[a.t]++; play('win', 1); } else if (d.k === 'pt' && inCamp() && war.coins >= WAR.point) { war.coins -= WAR.point; addPts(w, 1); play('coin'); }
   else if (d.k === 'off' && a.arts[d.v]) { war.bag.push(...a.arts.splice(+d.v, 1)); play('fork'); } else if (d.k === 'on' && war.bag.includes(d.v) && fits(a, d.v) && a.arts.length < SLOTS) { a.arts.push(...war.bag.splice(war.bag.indexOf(d.v), 1)); play('clang'); } else return false;
   saveWar(); sendWar(); return true;
 }
@@ -1242,25 +1257,26 @@ function warWin() {
   setTimeout(() => { if (war !== w || phase !== 'over') return; pzD = { k, t, p, ids, ans: [undefined, undefined] }; if (net && net.on) net.msg({ t: 'ask', D: { ...pzD, ans: null } }); hostAsk(); }, 1300);
 }
 const waitCard = () => ask('Ждём друга', 'Он ещё выбирает.', []);
+const joinLv = (o, t) => war.army.some(a => own(a) === o && a.t === t) ? lvOf(o)[t] : 0; // новый отряд учится с начала, если этого вида в войске ещё нет
 function hostAsk() { // чей выбор показать; когда все выбрали, забираем награду
   const D = pzD, two = war.co && (D.k === 'squad' || D.k === 'swap'); if (D.ans[0] === undefined) return prizeUI(D, 0, v => { if (pzD === D) { D.ans[0] = v; hostAsk(); } });
   if (two && D.ans[1] === undefined) return net && net.on ? waitCard() : prizeUI(D, 1, v => { if (pzD === D) { D.ans[1] = v; hostAsk(); } });
   const w = war; if (D.k === 'art' || D.k === 'boss') { w.bag.push(D.ids[0][D.ans[0]]); play('clang'); } else if (D.k === 'coin' || D.k === 'skill') play('coin'); else play('win', 1);
-  if (D.k === 'squad') for (const o of w.co ? [0, 1] : [0]) w.army.push({ t: D.ans[o], arts: [], dead: false, o });
-  if (D.k === 'swap') for (const o of w.co ? [0, 1] : [0]) if (D.ans[o]) { const [i, t] = D.ans[o], a = w.army[i], L = lvOf(o); L[t] = Math.max(L[t], L[a.t]); a.t = t; const off = a.arts.filter(id => ARTS[id].for !== undefined && ARTS[id].for !== t); a.arts = a.arts.filter(id => !off.includes(id)); w.bag.push(...off); } // уровень не теряется, неподходящие вещи уходят в сумку
+  if (D.k === 'squad') for (const o of w.co ? [0, 1] : [0]) { const t = D.ans[o]; lvOf(o)[t] = joinLv(o, t); w.army.push({ t, arts: [], dead: false, o }); }
+  if (D.k === 'swap') for (const o of w.co ? [0, 1] : [0]) if (D.ans[o]) { const [i, t] = D.ans[o], a = w.army[i], L = lvOf(o); L[t] = joinLv(o, t); a.t = t; const off = a.arts.filter(id => ARTS[id].for !== undefined && ARTS[id].for !== t); a.arts = a.arts.filter(id => !off.includes(id)); w.bag.push(...off); } // неподходящие вещи уходят в сумку
   pzD = null; $('#pick').hidden = true; growMap(); openMap();
 }
-function guestAsk() { const D = pzD, send = v => { net.msg({ t: 'ans', v }); if (D.k === 'art' || D.k === 'boss') { D.mine = v; prizeUI(D, 1, send); } else waitCard(); }; prizeUI(D, 1, D.k === 'coin' || D.k === 'skill' ? waitCard : send); }
+function guestAsk() { const D = pzD, send = v => { net.msg({ t: 'ans', v }); if (D.k === 'art' || D.k === 'boss') { D.mine = v; prizeUI(D, 1, send); } else waitCard(); }; prizeUI(D, 1, D.k === 'coin' || D.k === 'skill' || D.k === 'train' ? waitCard : send); }
 function prizeUI(D, o, go) { // go получает выбор: номер вещи, вид отряда или [отряд, новый вид]
   const w = war, L = lvOf(o), k = D.k, forPal = o !== me() ? ' Это выбор за друга.' : '';
   if (k === 'art' || k === 'boss') return ask(D.t, `${D.p} ${view() ? 'Артефакт один на двоих. Нажми, какой хочешь, а возьмёт его хозяин комнаты.' : w.co ? 'Выбери один артефакт на двоих.' : 'Выбери один артефакт.'}`, D.ids[0].map((id, i) => ({ icon: AIC[id], name: ARTS[id].name, hint: artText(id), on: D.mine === i || D.want === i, extra: D.want === i ? '<em>Хочет друг</em>' : D.mine === i ? '<em>Ты просишь</em>' : `<em style="color:${RARITY[ARTS[id].rar][1]}">${RARITY[ARTS[id].rar][0]}</em>`, go: () => go(i) })));
-  if (k === 'squad') return ask(D.t, `${D.p} Выбери новый отряд.${forPal}`, D.ids[o].map(i => ({ icon: ICON[i], name: UNIT[i].name + ' ' + ROMAN[L[i]], hint: UNIT[i].hint, go: () => go(i) })));
+  if (k === 'squad') return ask(D.t, `${D.p} Выбери новый отряд.${forPal}`, D.ids[o].map(i => ({ icon: ICON[i], name: UNIT[i].name + ' ' + ROMAN[joinLv(o, i)], hint: UNIT[i].hint, go: () => go(i) })));
   if (k === 'swap') {
     const first = () => ask('Замена отряда', `${D.p} Какой отряд меняем?${forPal}`, [...w.army.map((a, i) => [a, i]).filter(([a]) => own(a) === o && !a.dead).map(([a, i]) => ({ icon: ICON[a.t], name: UNIT[a.t].name + ' ' + ROMAN[L[a.t]], hint: a.arts.length ? 'Надето: ' + a.arts.map(id => ARTS[id].name).join(', ') : UNIT[a.t].hint, go: () => { play('pick'); second(i); } })), { icon: BACK, name: 'Ничего не менять', hint: 'Оставить войско как есть', go: () => go(null) }]);
-    const second = i => { const a = w.army[i]; ask(`${UNIT[a.t].name}: на кого меняем?`, 'Уровень сохранится.', [...UNIT.slice(0, OWN).map((u, t) => t).filter(t => t !== a.t).map(t => ({ icon: ICON[t], name: UNIT[t].name + ' ' + ROMAN[Math.max(L[t], L[a.t])], hint: UNIT[t].hint, go: () => go([i, t]) })), { icon: BACK, name: 'Назад', hint: 'Выбрать другой отряд', go: () => { play('pick'); first(); } }]); };
+    const second = i => { const a = w.army[i]; ask(`${UNIT[a.t].name}: на кого меняем?`, L[a.t] ? `Сейчас уровень ${ROMAN[L[a.t]]}. Новый вид начнёт с уровня I, если таких отрядов у тебя ещё нет.` : 'Новый вид начнёт с уровня I, если таких отрядов у тебя ещё нет.', [...UNIT.slice(0, OWN).map((u, t) => t).filter(t => t !== a.t).map(t => ({ icon: ICON[t], name: UNIT[t].name + ' ' + ROMAN[joinLv(o, t)], hint: UNIT[t].hint, go: () => go([i, t]) })), { icon: BACK, name: 'Назад', hint: 'Выбрать другой отряд', go: () => { play('pick'); first(); } }]); };
     return first();
   }
-  ask(D.t, D.p, [{ icon: PRIZE[k][1], name: k === 'skill' ? '+1 очко навыков' + (w.co ? ' каждому' : '') : 'Мешок монет', hint: k === 'skill' ? 'Нажми на отряд под картой и подними уровень' : 'Хватит на выкуп отряда или на очко навыков', go: () => go(0) }]);
+  ask(D.t, D.p, [{ icon: PRIZE[k][1], name: k === 'skill' ? '+1 очко навыков' + (w.co ? ' каждому' : '') : k === 'train' ? 'Войти в лагерь' : 'Мешок монет', hint: k === 'train' ? 'Потрать очки навыков на уровни отрядов' : k === 'skill' ? 'Потратить его можно в тренировочном лагере' : 'Пригодится на выкуп отряда или на очко навыков в лагере', go: () => go(0) }]);
 }
 function warOver() {
   phase = 'over'; select(null); play('lose', 1); const w = war, n = w.won + wave, boss = w.cell.k === 'boss'; w.kills += stats.kills; try { localStorage.removeItem(w.co ? COS : WS); } catch (e) {} if (net && net.host) { net.end = { t: 'over', n, boss, kills: w.kills }; if (net.on) net.msg(net.end); } showOver(n, boss);
@@ -1397,7 +1413,7 @@ function fightOf(w, q) { const ways = Object.keys(MAPS_ALL[q.map].spawn), nw = M
 
 function onHost(m) { // у друга: сообщения хоста
   if (m.t === 'say') say(String(m.x).slice(0, 200), num(m.d, 0, 20, 3));
-  else if (m.t === 'war') { const old = war, w = cleanWar(m.w); $('#net').hidden = true; wHint = null; war = w; if (phase === 'map' && old && old.sd === w.sd && old.row === w.row && !march) { drawMap(); if (!$('#sqd').hidden) { if (war.army[sqI]) squadCard(sqI); } } else openMap(); }
+  else if (m.t === 'war') { const old = war, w = cleanWar(m.w); $('#net').hidden = true; wHint = null; war = w; if (phase === 'map' && old && old.sd === w.sd && old.row === w.row && !march) { drawMap(); if (!$('#sqd').hidden) { if (sqI < 0 ? inCamp() : war.army[sqI]) squadCard(sqI); else $('#sqd').hidden = true; } } else openMap(); }
   else if (m.t === 'sel') { wHint = m.c === null ? null : int(m.c, 0, 4); if (phase === 'map' && !march) drawMap(); }
   else if (m.t === 'go') { if (phase === 'map') warGo(int(m.c, 0, 4), true); }
   else if (m.t === 'start') { $('#net').hidden = true; march = null; war = cleanWar(m.w); if (!war.cell) return; war.fight = fightOf(war, war.cell); net.b = int(m.b, 0, 1e6); net.bt = -1; start(); }
@@ -1495,14 +1511,15 @@ $('#coB').onclick = () => { // страница Claude не пускает те�
 
 // ───────── Подсказки к значкам карты ─────────
 const HELP = [
-  [() => COIN, 'Монеты', 'Победи в этом месте и получишь мешок монет. На них выкупают погибшие отряды и берут очки навыков.'],
-  [() => STAR, 'Очко навыков', 'За очко можно поднять уровень своих бойцов. Нажми на отряд под картой.'],
+  [() => COIN, 'Монеты', 'Победи в этом месте и получишь мешок монет. На них выкупают погибшие отряды, а в лагере ещё и покупают очки навыков.'],
+  [() => STAR, 'Очко навыков', 'За очки поднимают уровень бойцов. Копи их и трать в тренировочном лагере.'],
+  [() => TENT, 'Тренировочный лагерь', 'Победи здесь и сможешь потратить очки навыков на уровни отрядов. В других местах прокачки нет. Лагерь встречается дважды на пути к каждому вожаку.'],
   [() => QM, 'Артефакт', 'Врагов здесь больше обычного. После победы выберешь вещь для отряда: меч, шлем, кольцо или другую.'],
   [() => BANN, 'Новый отряд', 'Победи, и к войску присоединится ещё один отряд.'],
-  [() => SWAP, 'Замена отряда', 'После победы можно поменять вид отряда: селян на рыцарей, лучников на арбалетчиков. Уровень и подходящие артефакты останутся.'],
+  [() => SWAP, 'Замена отряда', 'После победы можно поменять вид отряда: селян на рыцарей, лучников на арбалетчиков. Новый вид начинает с уровня I, подходящие артефакты останутся.'],
   [() => SKULL, 'Логово вожака', 'Две или три волны подряд, в последней выходит вожак. Награда: артефакт, очко навыков и монеты.'],
   [() => ICON[OGRE], 'Маленький череп', 'Череп сбоку от значка: среди врагов есть людоед. Уводи отряды из красного круга.'],
-  [() => '<i class="dot"></i>', 'Точка на отряде', 'Отряду можно поднять уровень или надеть артефакт. Нажми на него под картой.']
+  [() => '<i class="dot"></i>', 'Точка на отряде', 'Отряду можно надеть артефакт, а в лагере ещё и поднять уровень. Нажми на него под картой.']
 ];
 let hp = 0;
 function help(i) { hp = i; const E = $('#hlp'); if (i >= HELP.length) { E.hidden = true; return; } const [ic, t, p] = HELP[i]; E.querySelector('.big').innerHTML = ic(); E.querySelector('h2').textContent = t; E.querySelector('p').textContent = p; E.querySelector('.dts').innerHTML = HELP.map((_, k) => `<u class="${k === i ? 'on' : ''}"></u>`).join(''); E.hidden = false; }
@@ -1533,7 +1550,7 @@ function boot(d) {
 const hot = window.claude && window.claude.hot; // при обновлении игры бой продолжается с начала текущей волны
 if (hot && hot.snapshot) hot.snapshot(() => !trial && !war && (phase === 'rest' || phase === 'fight') ? { mi, up, lvl, roster, wave, stats, squads: alive(0).map(s => [s.type, s.x, s.z, s.men.length]), houses: HOUSES.map(h => h.hp) } : {});
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.GAME = { W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, openMap, squadCard, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
+window.GAME = { W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, campCard, openMap, squadCard, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
 }
 </script>
 </body>
