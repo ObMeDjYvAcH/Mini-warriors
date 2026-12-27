@@ -1,0 +1,5 @@
+const{pair,snap}=require('./co.js');(async()=>{const{b,H,G}=await pair();const Z=ms=>new Promise(r=>setTimeout(r,ms)),btn=(p,t)=>p.click(`button:has-text("${t}"):visible`);
+await btn(H,'Играть с другом');await btn(H,'Создать комнату');await H.waitForSelector('.code');const code=await H.textContent('.code');await btn(G,'Играть с другом');await btn(G,'Войти по коду');await G.fill('#net input',code);await G.click('#net button');for(const p of[H,G])await p.waitForFunction(()=>GAME.info.phase=='map',0,{polling:50});
+const st=async t=>console.log(t,...await Promise.all([H,G].map(p=>p.evaluate(()=>JSON.stringify([GAME.info.phase,!!GAME.march,GAME.war&&GAME.war.heroes.map(h=>h&&h.t),GAME.war.row,document.querySelector('#pick').hidden||document.querySelector('#pick h2').textContent,document.querySelector('#sqd').hidden])))));
+await H.evaluate(()=>{GAME.hero(0,16);const w=GAME.war;GAME.warGo(w.rows[w.row][w.col].to[0])});for(let i=0;i<8;i++){await Z(500);await st(i)}
+await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,500));process.exit(1)})
