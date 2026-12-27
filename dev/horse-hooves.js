@@ -1,0 +1,4 @@
+// насколько копыта уходят под землю на склонах: через матрицы ног
+const {open}=require('./run.js');(async()=>{const{b,p}=await open(300,300,1);
+console.log(await p.evaluate(()=>{GAME.galH=0;GAME.tryOut('b');GAME.start();document.querySelector('#go').click();const S=GAME.squads.find(s=>s.type>15),M=S.men[0],R=GAME.R,V=new THREE.Vector3(),X=new THREE.Matrix4();let lo=0,hi=0,n=0,bad=0,sum=0;
+for(let x=-30;x<30;x+=3)for(let z=-30;z<30;z+=3){if(!GAME.walkOK(x,z)||GAME.hv(x,z)<.5)continue;for(let a=0;a<6;a+=1.57){M.x=S.x=x;M.z=S.z=z;M.h=a;M.sp=5;delete M.tp;delete M.tr;for(let i=0;i<4;i++){M.ph=i*1.3;GAME.shot();for(const im of[R.legF,R.legH])for(let j=0;j<im.count;j++){im.getMatrixAt(j,X);V.set(0,-.97,0).applyMatrix4(X);if(Math.hypot(V.x-x,V.z-z)>3)continue;const d=V.y-GAME.hv(V.x,V.z);n++;lo=Math.min(lo,d);sum+=d;if(d<-.08)bad++}}}}return JSON.stringify({n,худшее:lo.toFixed(2),'под землёй %':(bad/n*100).toFixed(1),среднее:(sum/n).toFixed(2)})}));await b.close()})()
