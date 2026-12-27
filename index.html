@@ -393,8 +393,11 @@ function clearLine(ax, az, bx, bz2, test) { const d = Math.hypot(bx - ax, bz2 - 
 const walkOK = (x, z) => !cellAt(x, z);
 // A*: путь ищет только командир, бойцы бегут за ним
 const gS = new Float32Array(NW * NL), from = new Int32Array(NW * NL), stamp = new Int32Array(NW * NL); let stampN = 0;
-function findPath(ax, az, tx, tz) {
-  [ax, az] = freeNear(ax, az); [tx, tz] = freeNear(tx, tz);
+function findPath(ax, az, tx, tz) { // стоит в тесном месте (склон, стена) — сначала выходим туда, куда можно дойти напрямик, а не сквозь обрыв
+  if (navOK(ax, az)) return pathFrom(ax, az, tx, tz); const x0 = ax, z0 = az; let q = freeNear(ax, az, (x, z) => Math.hypot(x - x0, z - z0) > 9 || clearLine(x0, z0, x, z, walkOK)); const p = pathFrom(...q, tx, tz); return p.length ? [q, ...p] : p;
+}
+function pathFrom(ax, az, tx, tz) {
+  [tx, tz] = freeNear(tx, tz);
   if (clearLine(ax, az, tx, tz, navOK) && !clearLineFord(ax, az, tx, tz)) return [[tx, tz]];
   const s = nIdx(ax, az), e = nIdx(tx, tz), ei = e % NW, ej = (e / NW) | 0, heap = [[0, s]]; stampN++;
   gS[s] = 0; stamp[s] = stampN; from[s] = -1;
@@ -1233,7 +1236,7 @@ let gusts = [], zaps = [], fxq = [], fxN = 0; // волны клинка, мол
 const big = m => m.giant || m.boss, rev = s => s.A.fx.revolt && s.men.length ? clamp(1 - s.men.length / full(s), 0, 1) : 0; // rev — какой доли отряда уже нет
 const hits = s => (s.cheer > 0 ? HERO[0].hits : 1) * (1 + s.A.fast / 100) * (1 + FX.revolt * rev(s)); // темп ударов и стрельбы
 function dress(s, arts) { // что надето: сумма, оружие в руки и лучшая редкость для свечения
-  s.A = arts && arts.length ? artSum(arts) : NOART; const w = (arts || []).find(id => ARTS[id].kind === 'w'); s.wr = w ? ARTS[w].rar : -1; s.wa = s.wr > 0 ? w : null; s.best = (arts || []).reduce((b, id) => Math.max(b, ARTS[id].rar), -1); if (s.wa) artMesh(w); return s;
+  s.A = arts && arts.length ? artSum(arts) : NOART; const w = (arts || []).find(id => ARTS[id].kind === 'w'); s.wr = w ? ARTS[w].rar : -1; s.wa = s.wr > 0 ? w : null; s.best = (arts || []).reduce((b, id) => Math.max(b, ARTS[id].rar), -1); return s;
 }
 function why(a, id) { // почему вещь нельзя надеть; пустая строка — можно
   if (isHero(a) || !suits(id, a.t)) return 'Не подходит'; if (a.arts.includes(id)) return 'Уже надет'; if (a.arts.length >= SLOTS) return 'Мест нет';
@@ -1301,7 +1304,7 @@ const heroOf = s => HERO[s.type - ROLAND], heroCd = s => heroOf(s).cd[s.lv];
 const lift = m => m.air > 0 ? Math.sin(m.air * Math.PI) * 1.5 : 0; // подброшен рывком
 const nearDash = m => m.team && !m.giant && men.some(h => h.type === ROLAND && h.dash && Math.hypot(h.x - m.x, h.z - m.z) < 4.5);
 function chargeLine(m, x, z) { // куда доскачет: до стены, воды или предела
-  const h = Math.atan2(x - m.x, z - m.z), H = HERO[0], max = clamp(Math.hypot(x - m.x, z - m.z), 6, H.far[m.lv]); let len = 0; while (len < max && walkOK(m.x + Math.sin(h) * (len + .4), m.z + Math.cos(h) * (len + .4))) len += .4; return { h, len }; }
+  const h = Math.atan2(x - m.x, z - m.z), H = HERO[0], max = clamp(Math.hypot(x - m.x, z - m.z), 6, H.far[m.lv]); let len = 0, ok = 0; while (len < max && walkOK(m.x + Math.sin(h) * (len + .4), m.z + Math.cos(h) * (len + .4))) { len += .4; if (navOK(m.x + Math.sin(h) * len, m.z + Math.cos(h) * len)) ok = len; } return { h, len: ok }; } // останавливаемся там, откуда есть дорога, а не на кромке обрыва
 function aimAt(s, x, z) { const m = s.men[0], H = heroOf(s); if (s.type === ROLAND) return [x, z]; const d = Math.hypot(x - m.x, z - m.z), k = Math.min(1, H.far[s.lv] / (d || 1)); return [m.x + (x - m.x) * k, m.z + (z - m.z) * k]; }
 function cast(s, x, z) { // true — способность сработала (у друга — просьба ушла хозяину)
   const m = s.men[0], H = heroOf(s); if (!m || !H || phase !== 'fight' && phase !== 'rest' || s.abl > 0 || s.dash) return false; [x, z] = aimAt(s, x, z);
@@ -1623,22 +1626,13 @@ Object.assign(R, {
   zap: inst(box(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xe9fbff, fog: false }), 200), zapO: inst(box(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x4fb4ff, transparent: true, opacity: .45, depthWrite: false, fog: false }), 200)
 });
 DYN.push(R.glow, R.fl, R.iceB, R.zap, R.zapO); for (const m of [R.glow, R.fl, R.zap, R.zapO, R.iceB]) m.castShadow = false; R.glow.renderOrder = 3; R.zapO.renderOrder = 3;
-const handG = { fork: [[0, 0, -.25], [0, 0, .3]], bow: [[0, 0, .02]], sword: [[0, 0, .02]], spear: [[0, 0, -.32], [0, 0, .28]], xbow: [[.02, -.06, -.12], [-.05, -.05, .24]] }, AW = {}; // кисти рук на оружии
-function artMesh(id) { if (AW[id]) return AW[id]; const k = ARTS[id].m, m = AW[id] = inst(merge([...ARTM[k](ARTS[id].rar), ...handG[k].map(q => [sph(.085, 6, 5), SKIN, M4(...q)])]), fixMat, 60); DYN.push(m); return m; }
 const spiritM = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x9fe6ff, emissive: 0x1d6f93, transparent: true, opacity: .56 }); let SPIR = false; // бойцы-призраки: те же детали, но прозрачные
 const ghostOf = im => { if (!im.tw) { im.tw = inst(im.geometry, spiritM, 60); im.tw.castShadow = false; DYN.push(im.tw); } return im.tw; }, SOLIDS = new Set([R.blob, R.ring, R.arr, R.glow, R.fl, R.bann]);
 const RCOL = RARITY.map(q => new THREE.Color(q[2])), gc = new THREE.Color(), gp = new THREE.Vector3(), gs = new THREE.Vector3(), gm = new THREE.Matrix4();
 const glow = (x, y, z, s, c, k = 1) => { gm.compose(gp.set(x, y, z), camera.quaternion, gs.set(s, s, s)); put(R.glow, gm, gc.copy(c).multiplyScalar(k)); };
 const flame = (x, y, z, s, q, c) => { const f = T * 9 + q * 7.3; cmp(mL, x + Math.sin(f * .6) * .04 * s, y, z, Math.sin(f * .8) * .16, q * 2.1, Math.cos(f) * .16, s * (.85 + .15 * Math.sin(f * 1.3)), s * (.85 + .32 * Math.sin(f * 1.7))); put(R.fl, mL, c || WHITE); };
-const GLP = { fork: [1.55, 1.7], bow: [.02, 1.9], sword: [.75, 1.7], spear: [2.45, 1.6], xbow: [.4, 1.6] }, FIREP = [-.66, -.46, -.24, .24, .46, .66].map(y => [0, y, .1 - Math.abs(y) ** 2 * .75]), RISEP = [-.38, 0, .38].map(x => [x, 0, x ? 1.95 : 2.1]), CYAN = new THREE.Color(0x66d0ff);
-function waura(m, k, sc = 1) { // свечение оружия по редкости; mO — где сейчас оружие
-  const s = m.s, r = s.wr; if (!(r >= 0) || m.dead !== undefined) return; const M = gmO.copy(mO), at3 = p => gv.set(...p).applyMatrix4(M), [z, w] = GLP[k], q = at3([0, 0, z]), pu = r > 2 ? .85 + .15 * Math.sin(T * 3 + m.fz) : 1;
-  glow(q.x, q.y, q.z, w * sc * m.scale, RCOL[r], [.3, .5, .62, .75][r] * pu); if (r < 3) return; const f = s.A.fx;
-  if (f.fire) for (const [i, p] of FIREP.entries()) { const e = at3(p); flame(e.x, e.y - .05, e.z, .42 * m.scale, i + m.fz); }
-  else if (f.revolt) { const v = rev(s); if (v > .1) for (const [i, p] of RISEP.entries()) { const e = at3(p); flame(e.x, e.y - .1, e.z, (.3 + v * .75) * m.scale, i + m.fz); } }
-  else if (f.frost || f.storm || f.bolt) { const e = at3([0, 0, z + .25]); glow(e.x, e.y, e.z, .8 * m.scale, CYAN, .55 + .25 * Math.sin(T * 7 + m.fz)); }
-}
-const gmO = new THREE.Matrix4(), gm2 = new THREE.Matrix4(), gv = new THREE.Vector3(), VEN = new THREE.Color(0x7dff3a), FIREC = new THREE.Color(0xff8a2a);
+const CYAN = new THREE.Color(0x66d0ff);
+const VEN = new THREE.Color(0x7dff3a), FIREC = new THREE.Color(0xff8a2a);
 function drawAil(m) { // что сейчас с бойцом: горит, отравлен, замёрз, стал призраком
   const dead = m.dead !== undefined, y = hv(m.x, m.z), k = m.giant ? m.scale : m.scale * (m.size || 1);
   if (m.burn > 0) { const n = m.giant ? 9 : m.boss ? 6 : dead ? 3 : 4, g = clamp(m.burn * 2, 0, 1); for (let i = 0; i < n; i++) { const a = i * 2.4 + (m.fz || 0), r = dead ? .55 : .3; flame(m.x + Math.sin(a) * r * k, y + (dead ? .12 : (.25 + (i * .37 + .1) % 1) * k * (m.giant ? 1.1 : 1)), m.z + Math.cos(a) * r * k, (dead ? .5 : .62) * g * Math.max(1, k * .8), i + (m.fz || 0)); } glow(m.x, y + (dead ? .3 : .9) * k, m.z, 2.3 * k, FIREC, .42 * g); }
@@ -1712,7 +1706,7 @@ function drawMan(m) {
   const sw = dead ? .15 : Math.sin(m.ph) * .85 * run; if (m.giant) { loc(R.gleg, .23, .5, 0, sw * .7, .12, 0); loc(R.gleg, -.23, .5, 0, -sw * .7, -.12, 0); } else { loc(R.leg, .12, .5, 0, sw, 0, 0); loc(R.leg, -.12, .5, 0, -sw, 0, 0); }
   const lv = m.lv, gi = m.giant ? lv : m.type < OWN ? m.type * 3 + lv : 10 + m.type, a = dead ? 0 : m.aim; put((m.giant ? R.gC : R.cloth)[gi], mB, c); put((m.giant ? R.gF : R.fix)[gi], mB);
   const pr = dead ? 0 : Math.sin((m.par || 0) * Math.PI), df = dead ? 0 : Math.sin((m.defl || 0) * Math.PI);
-  if (m.type === 0) { const th2 = thrust(m.atk) * .62, jab = a * (1 - Math.min(1, m.atk * 3)) * Math.sin(T * 5 + m.fz) * .05; loc(AW[m.s.wa] || R.fork[lv], .3, lerp(.92, 1.0, a), lerp(.12, .05 + th2 + jab, a), lerp(-1.3, .02 + jab * 1.4, a) - pr * .55 - df * .5, lerp(0, -.1, a) + pr * .75 - df * .6, pr * .5); waura(m, 'fork'); }
+  if (m.type === 0) { const th2 = thrust(m.atk) * .62, jab = a * (1 - Math.min(1, m.atk * 3)) * Math.sin(T * 5 + m.fz) * .05; loc(R.fork[lv], .3, lerp(.92, 1.0, a), lerp(.12, .05 + th2 + jab, a), lerp(-1.3, .02 + jab * 1.4, a) - pr * .55 - df * .5, lerp(0, -.1, a) + pr * .75 - df * .6, pr * .5); }
   else if (m.type === RAID) { const w = slash(m.atk); loc(m.fz % 1 < .55 ? R.club : R.cleav, .33, lerp(.86, 1.02 + Math.max(0, -w) * .35, a), lerp(.12, .16 + Math.max(0, w) * .3, a), lerp(-.5, -.95 + Math.sin(T * 5 + m.fz) * .09, a) + w * 1.4 - df * .6, lerp(.1, -.1, a) - w * .45, 0); }
   else if (m.type === OGRE) { // тесак в правой руке, левая качается в шаг
     const w = smash(m.atk), [x, y1, z] = ORC.sh, id = Math.sin(T * 1.6 + m.fz) * .05, stp = dead ? 0 : Math.sin(m.ph) * .45 * run * (1 - Math.abs(w));
@@ -1724,19 +1718,19 @@ function drawMan(m) {
     if (m.shp) for (const p of m.shp) { const f = clamp((LIE + FADE - p.t) / FADE, 0, 1); cmp(mL, p.x, p.y, .5, p.a, Math.PI + p.b, 0, .95); mS.multiplyMatrices(mO, mL); putArr(mS, f); }
   } else if (m.type === 2) { // меч рубит сверху, щит прикрывает спереди
     const w = slash(m.atk), g = dead ? 0 : Math.max(a, m.guard || 0), sv = Math.sin(T * 3 + m.fz) * .06 * a;
-    loc(AW[m.s.wa] || R.sword[lv], lerp(.36, .33, a), lerp(.84, 1.0 + Math.max(0, -w) * .3, a), lerp(.1, .2 + Math.max(0, w) * .3, a), lerp(-1.2, -.75 + sv, a) + w * (w < 0 ? 1.35 : 1.3) - df * .6, lerp(.1, -.12, a) - w * .35, 0); waura(m, 'sword');
+    loc(R.sword[lv], lerp(.36, .33, a), lerp(.84, 1.0 + Math.max(0, -w) * .3, a), lerp(.1, .2 + Math.max(0, w) * .3, a), lerp(-1.2, -.75 + sv, a) + w * (w < 0 ? 1.35 : 1.3) - df * .6, lerp(.1, -.12, a) - w * .35, 0);
     cmp(mL, lerp(-.34, -.13, g), lerp(.9, 1.0, g) + pr * .12, lerp(.2, .42, g) + pr * .16 - (m.bump || 0) * .1, 0, lerp(-.75, -.08, g) + (dead ? 0 : w * -.12), 0, 1); mO.multiplyMatrices(mB, mL); put(R.shF[lv], mO); put(R.shC[lv], mO, c);
     if (m.shp) for (const p of m.shp) { const f = clamp((LIE + FADE - p.t) / FADE, 0, 1); cmp(mL, p.x, p.y, .5, p.a, Math.PI + p.b, 0, .95); mS.multiplyMatrices(mO, mL); putArr(mS, f); }
   } else if (m.type === 3) { // копьё: на марше вверх, в обороне вперёд
     const b = dead ? 0 : m.brace || 0, wk = m.weak || 0, th2 = thrust(m.atk) * .7 * (1 - wk * .4), sv = Math.sin(T * 2.4 + m.fz) * .025;
-    loc(AW[m.s.wa] || R.spear[lv], .3, lerp(.95, 1.02, b), lerp(.1, .1 + th2 - wk * .5, b), lerp(-1.48, (m.rank ? -.13 : -.02) + sv - wk * .45, b) - pr * .4 - df * .45, lerp(0, -.05, b) + pr * .5 - df * .5 + wk * Math.sin(T * 6 + m.fz) * .1, 0); if (lv > 1 && !m.s.wa) put(R.penn, mO, c); waura(m, 'spear');
+    loc(R.spear[lv], .3, lerp(.95, 1.02, b), lerp(.1, .1 + th2 - wk * .5, b), lerp(-1.48, (m.rank ? -.13 : -.02) + sv - wk * .45, b) - pr * .4 - df * .45, lerp(0, -.05, b) + pr * .5 - df * .5 + wk * Math.sin(T * 6 + m.fz) * .1, 0); if (lv > 1) put(R.penn, mO, c);
   } else if (m.type === 4) { // арбалет: опущен и взводится, потом к плечу
     const cr = dead || a > .5 || !m.s.aimAt && !m.crank ? 0 : Math.sin(T * 7 + m.fz) * .05, kick = Math.max(0, (m.kick || 0)); const px = lerp(.08, .07, a), py = lerp(.86, 1.27, a) + cr, pz = lerp(.3, .36, a) - kick * .16, rx = lerp(.95, -.04, a) - kick * .25;
-    loc(AW[m.s.wa] || R.xbow[lv], px, py, pz, rx, 0, 0); gm2.copy(mO); waura(m, 'xbow'); mO.copy(gm2); if (m.load && !dead) { cmp(mL, 0, .08, .3, 0, 0, 0, 1.1, 1.1, .62); mO.multiply(mL); putArr(mO); }
-  } else { const d = m.draw, bs = m.s.wa ? 1.2 + m.s.wr * .05 : BOWS[lv], px = -.34 * (1 - a) - .05 * a, py = lerp(.8, 1.18, a), pz = lerp(.12, .5, a), rx = lerp(.9, -.42, a); loc(m.type === POACH ? R.pbow : AW[m.s.wa] || R.bow[lv], px, py, pz, rx, 0, 0, bs); waura(m, 'bow'); cmp(mL, px, py, pz, rx, 0, 0, 1); mO.multiplyMatrices(mB, mL); cmp(mL, 0, 0, -.29 * bs, 0, 0, 0, 1, bs, .03 + d * .42); mO.multiply(mL); put(R.str, mO); if (d > .05 && R.arr.count < 519) { cmp(mL, px, py, pz, rx, 0, 0, 1); mO.multiplyMatrices(mB, mL); cmp(mL, 0, 0, .22 - d * .42, 0, 0, 0, 1); mO.multiply(mL); putArr(mO); } }
+    loc(R.xbow[lv], px, py, pz, rx, 0, 0); if (m.load && !dead) { cmp(mL, 0, .08, .3, 0, 0, 0, 1.1, 1.1, .62); mO.multiply(mL); putArr(mO); }
+  } else { const d = m.draw, bs = BOWS[lv], px = -.34 * (1 - a) - .05 * a, py = lerp(.8, 1.18, a), pz = lerp(.12, .5, a), rx = lerp(.9, -.42, a); loc(m.type === POACH ? R.pbow : R.bow[lv], px, py, pz, rx, 0, 0, bs); cmp(mL, px, py, pz, rx, 0, 0, 1); mO.multiplyMatrices(mB, mL); cmp(mL, 0, 0, -.29 * bs, 0, 0, 0, 1, bs, .03 + d * .42); mO.multiply(mL); put(R.str, mO); if (d > .05 && R.arr.count < 519) { cmp(mL, px, py, pz, rx, 0, 0, 1); mO.multiplyMatrices(mB, mL); cmp(mL, 0, 0, .22 - d * .42, 0, 0, 0, 1); mO.multiply(mL); putArr(mO); } }
   if (m.lead ? lv > 0 : m.type === 1 && lv > 1) if (m.type !== 4 || lv < 2) put(R.cape, mB, TEAMF[tn]);
   pinsOf(m);
-  if (m.lead && !dead && !m.giant) { cmp(mL, -.18, .55, -.26, -.1, -m.h + yaw * -1 + .25, 0, lv > 1 ? 1.3 : 1); mO.multiplyMatrices(mB, mL); put(R.pole, mO); put(R.bann, mO, TEAMF[tn]); if (m.s.best >= 0) { gv.set(0, 2.52, 0).applyMatrix4(mO); glow(gv.x, gv.y, gv.z, 1.5, RCOL[m.s.best], .8); } }
+  if (m.lead && !dead && !m.giant) { cmp(mL, -.18, .55, -.26, -.1, -m.h + yaw * -1 + .25, 0, lv > 1 ? 1.3 : 1); mO.multiplyMatrices(mB, mL); put(R.pole, mO); put(R.bann, mO, TEAMF[tn]); }
   if (sel === m.s && !dead) { cmp(mL, m.x, y + .12, m.z, 0, 0, 0, k * 1.15); put(R.ring, mL); }
 }
 // ───────── Рисуем героев ─────────
@@ -1939,12 +1933,12 @@ function showArts() {
   const id = artSel, q = ARTS[id], C = ['#4a4f45', ...RARITY.slice(1).map(v => v[1])], w = q.kind === 'w', on = isOn(id); [...$('#gT').children].forEach((b, i) => b.setAttribute('aria-pressed', i === OWN + 3)); $('#gP').textContent = 'В бой отряды возьмут вещи с галочкой'; $('#gL').className = 'a';
   $('#gL').innerHTML = `<div class="rr">${RARITY.map((v, r) => `<button data-r="${r}" aria-pressed="${r === q.rar}" style="box-shadow:inset 0 -4px 0 ${['#fff', '#4aa3ff', '#b45cff', '#ffc32e'][r]}">${['Обычные', 'Редкие', 'Эпические', 'Легендарн.'][r]}</button>`).join('')}</div><div class="tt">${Object.keys(ARTS).filter(k => ARTS[k].rar === q.rar).map(k => `<button data-id="${k}" aria-label="${ARTS[k].name}" aria-pressed="${k === id}">${AIC[k]}${isOn(k) ? `<u>${TICK}</u>` : ''}</button>`).join('')}</div><div class="ds"><div><b style="color:${C[q.rar]}">${q.name}</b><small>${artText(id)}</small></div><button class="${on ? 'off' : ''}" data-f="1">${on ? 'Снять' : 'Взять в бой'}</button></div>`;
   for (const b of $('#gL').querySelectorAll('button')) b.onclick = () => { audioOn(); const d = b.dataset; if (d.f) artPick(id, true); else artPick(d.id || Object.keys(ARTS).find(k => ARTS[k].rar === +d.r)); };
-  show = []; if (w) { const t = q.for[0], s = dress({ men: [], type: t }, [id]); show.push({ s, type: t, lv: 1, L: LV[t][1], team: 0, x: spot[0] + 1.35, z: spot[1] - .5, h: 0, lead: false, scale: 1.45, size: 1, ph: 0, fz: 1, atk: 0, aim: 0, draw: 0, sp: 0, clk: 1 }); }
+  show = [];
   if (!artS) { artS = new THREE.Group(); const st = new THREE.Mesh(merge([[cyl(.95, 1.1, .22, 10), 0x7f7a6c, M4(0, .11, 0), 0xb9b3a0], [cyl(.75, .85, .5, 10), 0x8f8a7a, M4(0, .45, 0), 0xc9c3b0], [cyl(.95, .82, .16, 10), 0x9a9484, M4(0, .77, 0), 0xe0dac6], [cyl(.7, .7, .02, 20), 0xe0a838, M4(0, .86, 0), 0xffdf83]]), VC()); const be = new THREE.Mesh(new THREE.CylinderGeometry(.95, .62, 2.6, 20, 1, true).translate(0, 2.15, 0), new THREE.MeshBasicMaterial({ transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); st.castShadow = true; artS.add(st, be); scene.add(artS); }
   if (artS.children[2]) artS.remove(artS.children[2]); const p = w && q.m !== 'bow' ? M4(0, 0, 0, -1.571) : M4(), [c, z] = artFit(id, p), k = Math.min(1.9 / z.y, 1.7 / Math.max(z.x, z.z)), g = new THREE.Group(), e = new THREE.Mesh(artG(id), shineM); e.matrixAutoUpdate = false; e.matrix.copy(M4(-c.x * k, -c.y * k, -c.z * k, 0, 0, 0, k).multiply(p)); g.add(e); g.position.y = 2.05; artS.add(g); artS.children[1].material.color.set(RARITY[q.rar][2]); placeCam();
 }
 function artStage() { // постамент с вещью виден только на вкладке артефактов
-  const on = phase === 'gallery' && galT === OWN + 3; if (artS) artS.visible = on; if (!on || !artS) return; const r = ARTS[artSel].rar, x = spot[0] - (ARTS[artSel].kind === 'w' ? .75 : 0), z = spot[1], y = hv(x, z); artS.position.set(x, y, z); artS.children[2].rotation.y = artTurn; artS.children[2].position.y = 2.05 + Math.sin(T * 1.7) * .07; glow(x, y + 2.05, z - .3, 4.2, RCOL[r], [.3, .4, .5, .6][r] * (.92 + .08 * Math.sin(T * 3)));
+  const on = phase === 'gallery' && galT === OWN + 3; if (artS) artS.visible = on; if (!on || !artS) return; const r = ARTS[artSel].rar, x = spot[0], z = spot[1], y = hv(x, z); artS.position.set(x, y, z); artS.children[2].rotation.y = artTurn; artS.children[2].position.y = 2.05 + Math.sin(T * 1.7) * .07; glow(x, y + 2.05, z - .3, 4.2, RCOL[r], [.3, .4, .5, .6][r] * (.92 + .08 * Math.sin(T * 3)));
   for (let i = 0; i < 5 + r * 3; i++) { const t = (T * .35 + i * .377) % 1, a = i * 2.4 + T * .5; glow(x + Math.sin(a) * .8, y + .9 + t * 2.4, z + Math.cos(a) * .8, .28, RCOL[r], Math.sin(t * Math.PI)); }
 }
 let galH = 0; // герой, которого возьмут в пробный бой
@@ -2525,7 +2519,7 @@ function boot(d) {
 const hot = window.claude && window.claude.hot; // при обновлении игры бой продолжается с начала текущей волны
 if (hot && hot.snapshot) hot.snapshot(() => !trial && !war && (phase === 'rest' || phase === 'fight') ? { mi, up, lvl, roster, wave, stats, squads: alive(0).map(s => [s.type, s.x, s.z, s.men.length]), houses: HOUSES.map(h => h.hp) } : {});
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.GAME = { fits, rollArts, dress, artSum, FX, get galArts() { return galArts; }, set trArts(v) { trArts = v; }, get gusts() { return gusts; }, get zaps() { return zaps; }, artPick, fxe, HERO, hurt, walkOK, camera, R, cast, aimOn, get zones() { return zones; }, get aimS() { return aimS; }, heroAsk, hero(o, t) { war.heroes[o] = mkHero(t, o); $('#pick').hidden = true; heroOpen = false; mapArmy(); drawMap(); }, set galH(v) { galH = v; }, hv, hitObj, get T() { return T; }, W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, necroVar, buildWorld, get M() { return M; }, get mapV() { return mapV; }, findPath, unpack, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, campCard, openMap, squadCard, swapAhead, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get rites() { return rites; }, get corpses() { return corpses; }, tryOut: k => tryOut(k)(), lichTo, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
+window.GAME = { navOK, fits, rollArts, dress, artSum, FX, get galArts() { return galArts; }, set trArts(v) { trArts = v; }, get gusts() { return gusts; }, get zaps() { return zaps; }, artPick, fxe, HERO, hurt, walkOK, camera, R, cast, aimOn, get zones() { return zones; }, get aimS() { return aimS; }, heroAsk, hero(o, t) { war.heroes[o] = mkHero(t, o); $('#pick').hidden = true; heroOpen = false; mapArmy(); drawMap(); }, set galH(v) { galH = v; }, hv, hitObj, get T() { return T; }, W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, necroVar, buildWorld, get M() { return M; }, get mapV() { return mapV; }, findPath, unpack, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, campCard, openMap, squadCard, swapAhead, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get rites() { return rites; }, get corpses() { return corpses; }, tryOut: k => tryOut(k)(), lichTo, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
 }
 </script>
 </body>
