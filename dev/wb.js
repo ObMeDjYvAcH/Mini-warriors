@@ -4,10 +4,11 @@ window.BOT=()=>{for(const s of GAME.squads.filter(s=>!s.team)){const rg=GAME.UNI
 for(let g=0;g<20&&Date.now()-t0<95000;g++){await p.evaluate(([a,b,c])=>GAME.newWar([a,b],!!c),[A,B,CO]);let log=[];
 for(;;){const r=await p.evaluate(async smart=>{const w=GAME.war,W=GAME.WAR,U=GAME.UNIT,LV=a=>a.o?w.lvl2:w.lvl,pk=a=>a.o?'p2':'pts';
  for(const a of w.army)if(a.dead&&w.coins>=W.buy(w.row)){w.coins-=W.buy(w.row);a.dead=false}
- while(w.coins>=W.point+(w.army.some(a=>a.dead)?99:9)){w.coins-=W.point;w.pts++}
- for(const a of w.army)if(LV(a)[a.t]<2&&w[pk(a)]>=W.up[LV(a)[a.t]]){w[pk(a)]-=W.up[LV(a)[a.t]];LV(a)[a.t]++}
+ const camp=w.rows[w.row][w.col].k=='train',left=w.army.some(a=>!a.dead&&LV(a)[a.t]<2);
+ while(camp&&left&&w.coins>=W.point+(w.army.some(a=>a.dead)?99:9)){w.coins-=W.point;w.pts++}
+ if(camp)for(const a of w.army)if(!a.dead&&LV(a)[a.t]<2&&w[pk(a)]>=W.up[LV(a)[a.t]]){w[pk(a)]-=W.up[LV(a)[a.t]];LV(a)[a.t]++}
  for(const a of w.army)for(const id of [...w.bag])if(!a.dead&&a.arts.length<2&&!a.arts.includes(id)&&(GAME.ARTS[id].for===undefined||GAME.ARTS[id].for===a.t)){a.arts.push(...w.bag.splice(w.bag.indexOf(id),1))}
- const opt=[...w.rows[w.row][w.col].to];const pr={boss:9,squad:5,swap:2.5,skill:3,art:2,coin:w.army.some(a=>a.dead)?4:1};opt.sort((x,y)=>(pr[w.rows[w.row+1][y].k]+Math.random()*2)-(pr[w.rows[w.row+1][x].k]+Math.random()*2));const c=opt[0],k=w.rows[w.row+1][c];GAME.warGo(c);if(!GAME.march)return{out:'NOMARCH',end:1};for(let i=0;i<400&&GAME.march;i++)GAME.mapTick(.05);
+ const opt=[...w.rows[w.row][w.col].to];const pr={boss:9,squad:5,swap:2.5,skill:3,train:left&&w.pts?6:0,art:2,coin:w.army.some(a=>a.dead)?4:1};opt.sort((x,y)=>(pr[w.rows[w.row+1][y].k]+Math.random()*2)-(pr[w.rows[w.row+1][x].k]+Math.random()*2));const c=opt[0],k=w.rows[w.row+1][c];GAME.warGo(c);if(!GAME.march)return{out:'NOMARCH',end:1};for(let i=0;i<400&&GAME.march;i++)GAME.mapTick(.05);
  while(GAME.info.phase=='map')await new Promise(r=>setTimeout(r,5));let t=0,o=0,mx=0,ms=0;const T0=performance.now();
  for(;t<600&&GAME.info.phase!='over';t+=.033){if((o-=.033)<0){o=1.5;if(smart)BOT();mx=Math.max(mx,GAME.men.length)}GAME.step(.033)}
  const st=GAME.info.phase!='over'?'TIMEOUT '+GAME.squads.filter(s=>s.team).map(s=>[s.type,s.mode,s.x|0,s.z|0]).join(';'):'';const own=GAME.squads.filter(s=>!s.team).length;
