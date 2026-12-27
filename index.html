@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Вилы и луки</title>
-<meta name="claude:search" content="Средневековая тактика для телефона в духе Bad North: водишь отряды селян, лучников, рыцарей, копейщиков и арбалетчиков. Есть две миссии и режим «Бесконечная война»: случайная карта с дорогами и туманом, выбор пути, бои с вожаком, монеты, очки навыков и артефакты для отрядов. Против тебя идут чужие войска и орда орков с людоедом. Есть смотр всех уровней и пробный бой. Мягкая 3D-графика, время замедляется, когда выбран отряд.">
+<meta name="claude:search" content="Средневековая тактика для телефона в духе Bad North: водишь отряды селян, лучников, рыцарей, копейщиков и арбалетчиков. Есть две миссии и режим «Бесконечная война»: случайная карта с дорогами и туманом, выбор пути, бои с вожаком, монеты, очки навыков и артефакты для отрядов. Против тебя идут чужие войска и разбойники с людоедом и волками. Есть смотр всех уровней и пробный бой. Мягкая 3D-графика, время замедляется, когда выбран отряд.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Ruslan+Display&display=swap" rel="stylesheet">
 <style>
@@ -95,7 +95,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0 0 14px;text
 </div>
 <div id="pause" class="ov" hidden><div class="card"><h2>Пауза</h2><p>Нажми на отряд, потом на место или на врага. Можно и просто потянуть от отряда пальцем. Одним пальцем двигаешь карту, двумя приближаешь и поворачиваешь.</p><p id="pzC"></p><button id="res">Продолжить</button><button id="again1" class="gh">Начать миссию заново</button><button id="pm" class="gh">В меню</button></div></div>
 <div id="pick" class="ov" hidden><div class="card"><h2 id="pT"></h2><p id="pP"></p><div class="pick"></div></div></div>
-<div id="gal" hidden><div id="gT"></div><div class="gb"><p id="gP"></p><div id="gL"></div><div class="gr2"><button class="bk">В меню</button><button class="go">Бой с людьми</button><button class="go2">Бой с орками</button></div></div></div>
+<div id="gal" hidden><div id="gT"></div><div class="gb"><p id="gP"></p><div id="gL"></div><div class="gr2"><button class="bk">В меню</button><button class="go">Бой с людьми</button><button class="go2">Бой с разбойниками</button></div></div></div>
 <div id="war" hidden><div id="wH"></div><div id="wB"></div><div id="wI"></div><div id="wA"></div><button id="wQ" class="ic" aria-label="Что значат значки">?</button></div>
 <div id="sqd" class="ov" hidden><div class="card"></div></div>
 <div id="bars"></div>
@@ -118,14 +118,18 @@ const UNIT = [ // spread — разброс: метры + доля дистан�
   { name: 'Рыцари', hint: 'Меч и щит. Держат стрелы, но болт пробивает щит', hp: 37, speed: 3.6, reach: 1.95, dmg: 15, cd: 1.2, aggro: 9, push: 3 },
   { name: 'Копейщики', hint: 'Держат место и отталкивают врага', hp: 38, speed: 3.8, reach: 3.3, dmg: 9.5, cd: .95, aggro: 9, push: 9, vsGiant: 1.5 },
   { name: 'Арбалетчики', hint: 'Заряжают долго, бьют точно и сильно', hp: 23, speed: 4, reach: 1.3, dmg: 3, cd: 2.2, aggro: 2.4, push: 1.5, ranged: 1, range: 24, arrow: 31, reload: 5.4, draw: .6, spread: [.1, .011], fly: 25, pierce: .5, vsGiant: 1.4 },
-  // разбойники: только у противника. n — размер отряда, vsKnight и vsGiant — кого бьют сильнее
+  // разбойники и волки: только у противника. n — размер отряда, vsKnight и vsGiant — кого бьют сильнее
   { name: 'Налётчики', one: 'Налётчик', hint: 'Быстрые, слабые, зато толпой', hp: 29, speed: 5.5, reach: 1.75, dmg: 11.5, cd: 1, aggro: 9, push: 2, n: 9 },
   { name: 'Браконьеры', one: 'Браконьер', hint: 'Стреляют часто, ближе и слабее, прячутся за своими', hp: 20, speed: 5, reach: 1.3, dmg: 3.5, cd: 2, aggro: 2.4, push: 1.5, ranged: 1, range: 17, arrow: 9.5, reload: 1.25, draw: .55, spread: [.42, .05], fly: 14.5, n: 7 },
   { name: 'Секироносцы', one: 'Секироносец', hint: 'Щит держит стрелы, топор силён против рыцарей', hp: 46, speed: 4, reach: 2, dmg: 20, cd: 1.5, aggro: 9, push: 4, n: 6, vsKnight: 1.35, size: 1.12 },
-  { name: 'Людоед', one: 'Людоед', hint: 'Бьёт по площади. Увидел красный круг, уводи отряд', hp: 1650, speed: 3.6, reach: 3.1, dmg: 30, cd: 3.3, aggro: 12, push: 12, n: 1, giant: 1 }
+  { name: 'Людоед', one: 'Людоед', hint: 'Бьёт по площади. Увидел красный круг, уводи отряд', hp: 1650, speed: 3.6, reach: 3.1, dmg: 30, cd: 3.3, aggro: 12, push: 12, n: 1, giant: 1 },
+  // beast — зверь: без командира и знамени, обходит пехоту и ищет стрелков, домов не жжёт; alpha — вожак стаи с полоской здоровья
+  { name: 'Волки', one: 'Волк', hint: 'Обходят пехоту, рвут стрелков. Боятся копий', hp: 78, speed: 8, reach: 1.9, dmg: 22, cd: .9, aggro: 10, push: 2.5, n: 3, beast: 1, size: 1.15 },
+  { name: 'Белый вожак', one: 'Белый вожак', hint: 'Воем ускоряет стаю. Без него волки разбегутся', hp: 1050, speed: 6.6, reach: 2.5, dmg: 36, cd: 1.25, aggro: 11, push: 6, n: 1, beast: 1, alpha: 1, size: 1.72 }
 ];
-const OWN = 5, [RAID, POACH, AXE, OGRE] = [5, 6, 7, 8]; // первые пять видов можно взять себе
+const OWN = 5, [RAID, POACH, AXE, OGRE, WOLF, WHITEW] = [5, 6, 7, 8, 9, 10]; // первые пять видов можно взять себе
 const GIANT = { size: 2.9, rad: .95, wind: 1.05, time: 2.2, far: 2.5, area: 2.3, mass: 8 }; // wind — замах до удара, area — радиус удара, mass — за скольких жжёт дом
+const PACK = { every: 10, time: 1.5, rage: 5, fast: 1.35, bite: 1.2, vsSpear: 1.4, flank: 12 }; // вой вожака: как часто, сколько длится, сколько секунд стая злее, во сколько раз быстрее и сильнее; vsSpear — урон копий по зверю; flank — сколько секунд стая ищет обход
 const VS_RANGED = 1.4;                       // ближники сильнее бьют стрелков, если дошли до них
 const SPEAR = { near: 1.75, hold: 3, weak: .4, go: .55 }; // go — сила в наступлении (сильны они только в строю); враг ближе near: hold секунд копейщик ещё колет в полную силу, потом слабеет
 // уровни бойцов: множители силы и подпись. reach и range прибавляются, block — шанс поймать стрелу щитом
@@ -135,7 +139,7 @@ const LV = [
   [{ hp: 1, dmg: 1, arm: 2, block: .64, t: 'Простая одежда, деревянный щит' }, { hp: 1.3, dmg: 1.25, arm: 3, block: .76, t: 'Кольчуга, меч длиннее, щит с железом' }, { hp: 1.6, dmg: 1.6, arm: 4, block: .88, t: 'Латы, шлем с пером, большой щит и меч' }],
   [{ hp: 1, dmg: 1, arm: 0, reach: 0, push: 1, t: 'Тканевая шапка, простое копьё' }, { hp: 1.35, dmg: 1.3, arm: 1, reach: .25, push: 1.2, t: 'Стёганый доспех, железный шлем, копьё длиннее' }, { hp: 1.75, dmg: 1.65, arm: 2, reach: .5, push: 1.4, t: 'Кольчуга, шлем с гребнем, золотое копьё с флажком' }],
   [{ hp: 1, dmg: 1, arm: 0, range: 0, t: 'Простая куртка, деревянный арбалет' }, { hp: 1.3, dmg: 1.3, arm: 1, range: 1.5, t: 'Кольчуга, железный арбалет' }, { hp: 1.65, dmg: 1.65, arm: 2, range: 3, t: 'Золотой арбалет, шлем, большой щит на спине' }],
-  [{ hp: 1, dmg: 1, arm: 0 }], [{ hp: 1, dmg: 1, arm: 0 }], [{ hp: 1, dmg: 1, arm: 2, block: .72 }], [{ hp: 1, dmg: 1, arm: 2 }, { hp: 1.35, dmg: 1.15, arm: 3 }]
+  [{ hp: 1, dmg: 1, arm: 0 }], [{ hp: 1, dmg: 1, arm: 0 }], [{ hp: 1, dmg: 1, arm: 2, block: .72 }], [{ hp: 1, dmg: 1, arm: 2 }, { hp: 1.35, dmg: 1.15, arm: 3 }], [{ hp: 1, dmg: 1, arm: 0 }], [{ hp: 1, dmg: 1, arm: 1 }]
 ];
 // ───────── Артефакты. sum складывается с базой бойца, for — какому виду подходит ─────────
 const RARITY = [['Обычный', '#8b8f7a'], ['Редкий', '#3f73a8'], ['Эпический', '#8a4fa8'], ['Легендарный', '#d08a1e'], ['Мифический', '#b0392f']]; // пока выпадают только обычные
@@ -148,7 +152,7 @@ const SLOTS = 2, NOART = { atk: 0, arm: 0, men: 0, hp: 0, spd: 0 }, artSum = ids
 const WAR = {
   cols: 5, ahead: 4, maxArmy: 6, fieldSquads: 7, fieldMen: 52,        // на поле одновременно не больше, остальные ждут
   budget: (n, elite) => (1.5 + .72 * n) * (elite ? 1.3 : 1), power: n => .6 + .035 * n, // сколько врагов и насколько они сильны
-  pay: 2, clean: 1, coins: 7, buy: n => 8 + Math.floor(n / 3), point: 14, up: [1, 2], campFoes: .65, bossEvery: 5, bossWaves: n => n < 10 ? 2 : 3  // монеты за бой, за все целые дома, за клетку с монетами; цены выкупа, очка и уровней; доля врагов в лагере
+  pay: 2, clean: 1, coins: 7, buy: n => 8 + Math.floor(n / 3), point: 14, up: [1, 2], campFoes: .65, wolves: .2, white: .14, fang: 4, bossEvery: 5, bossWaves: n => n < 10 ? 2 : 3  // монеты за бой, за все целые дома, за клетку с монетами; цены выкупа, очка и уровней; доля врагов в лагере; шанс волков и белого вожака, монеты за вожака
 };
 const ROMAN = ['I', 'II', 'III'];
 const LEAD = { hp: 2.6, dmg: 1.5, size: 1.34 };
@@ -207,7 +211,7 @@ const MAPS_ALL = [
   }
 ];
 const TRIAL = [[['n', 0], ['f', 3], ['n', 1]], [['n', 'boss', 1], ['f', 4], ['e', 2], ['e', 3], ['n', 0]]]; // волны пробного боя
-const TRIAL_B = [[['n', 5], ['n', 6], ['f', 5]], [['n', 7], ['f', 5], ['n', 6], ['e', 5]], [['n', 8], ['f', 7], ['e', 5], ['n', 6]]]; // пробный бой с разбойниками
+const TRIAL_B = [[['n', 5], ['n', 6], ['f', 5]], [['n', 7], ['f', 5], ['n', 6], ['e', 5]], [['n', 9], ['f', 9], ['n', 10], ['e', 5]], [['n', 8], ['f', 7], ['e', 5], ['n', 6]]]; // пробный бой с разбойниками
 let war = null, foeK = 1; // бесконечная война и множитель силы врага
 const waveNo = () => wave + 1 + (war ? war.won : 0);
 const waves = () => war ? war.fight : trial === 'b' ? TRIAL_B : trial ? TRIAL : M.waves;
@@ -539,10 +543,11 @@ const quiver = n => [[cyl(.1, .08, .62, 7), 0x7d5a3c, M4(.08, 1.08, -.3, .15, 0,
 const hood = [[sph(.27, 9, 7), 0xb4b4b4, M4(0, 1.47, -.06)], [new THREE.ConeGeometry(.2, .5, 8), 0xb4b4b4, M4(0, 1.6, -.25, -1.15)], [cyl(.24, .36, .16, 9), 0xa8a8a8, M4(0, 1.22, 0)]], faceH = [sph(.2, 8, 6), SKIN, M4(0, 1.45, .07)];
 const jerkin = [[cyl(.232, .365, .5, 9), 0x7d5232, M4(0, .97, 0), 0xa06f45], [sph(.13, 7, 5), 0x8f6039, M4(.23, 1.19, 0)], [sph(.13, 7, 5), 0x8f6039, M4(-.23, 1.19, 0)]];
 const shShape = (w, h, d) => { const q = new THREE.Shape(), t = h * .42; q.moveTo(-w, t); q.lineTo(w, t); q.lineTo(w, -h * .08); q.bezierCurveTo(w, -h * .38, w * .5, -h * .52, 0, -h * .58); q.bezierCurveTo(-w * .5, -h * .52, -w, -h * .38, -w, -h * .08); q.lineTo(-w, t); return new THREE.ExtrudeGeometry(q, { depth: d, bevelEnabled: false, curveSegments: 5 }); };
-// меховая оторочка и рваный подол орков
+// меховая оторочка и рваный подол разбойников
+const lathe = (pts, n = 12) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n);
 const fur = (n, rad, y, c, t, k = 1) => Array.from({ length: n }, (_, i) => { const a = (i + .5) * TAU / n; return [sph(.115 * k, 7, 5), i % 2 ? c : t, M4(Math.sin(a) * rad, y - (i % 2) * .035 * k, Math.cos(a) * rad * .92, .25, a, 0, 1.05, .8, .85), t]; });
 const hem = (n, rad, y, c) => Array.from({ length: n }, (_, i) => [new THREE.ConeGeometry(rad * 3.6 / n, .15, 4), c, M4(Math.sin(i * TAU / n) * rad, y, Math.cos(i * TAU / n) * rad, Math.PI, 0, 0)]);
-// свои бойцы, GEO[вид][уровень] (орки ниже, в ORC): cloth красится в цвет команды, fix — нет
+// GEO[вид][уровень] (людоед ниже, в ORC): cloth красится в цвет команды, fix — нет
 const GEO = [
   [
     { cloth: tunic, fix: [face, belt, [cyl(.46, .5, .05, 12), 0xd9b45c, M4(0, 1.57, 0, -.08)], [cyl(.17, .27, .24, 10), 0xe6c674, M4(0, 1.69, -.01, -.08)], [cyl(.275, .275, .06, 10), 0x9c6b3a, M4(0, 1.61, 0, -.08)]] },
@@ -568,7 +573,13 @@ const GEO = [
     { cloth: [skirt, [cyl(.27, .27, .05, 10), 0xffffff, M4(0, 1.53, 0, -.1, 0, .12)]], fix: [face, belt, [cyl(.225, .34, .54, 9), 0x6f7a4a, M4(0, .97, 0), 0x929e66], [sph(.23, 9, 5), 0x929e66, M4(0, 1.2, 0, 0, 0, 0, 1.15, .6, .9)], [dome(.26), 0x5f6a3e, M4(0, 1.54, 0, -.1, 0, .12, 1, .8, 1), 0x87935c], [box(.03, .36, .09), 0xd8574a, M4(.2, 1.78, -.1, -.5, 0, -.3)], [box(.16, .3, .12), 0x7d5a3c, M4(-.33, .78, -.02)]] },
     { cloth: [skirt, scarf], fix: [face, belt, ...mail, [box(.1, .8, .05), 0x5d4029, M4(0, 1.02, .3, -.18, 0, .6)], [box(.16, .3, .12), 0x5d4029, M4(-.36, .78, -.02)], [cyl(.25, .27, .1, 11), 0x747e85, M4(0, 1.53, 0)], [dome(.25), 0x8b959c, M4(0, 1.57, 0, 0, 0, 0, 1, .8, 1), 0xc3cbd1]] },
     { cloth: [skirt, scarf, [shShape(.37, 1.1, .1), 0xe4e4e4, M4(0, .98, -.33, 0, Math.PI), 0xffffff]], fix: [face, belt, ...mail, [cyl(.245, .31, .36, 10), 0xaab4bb, M4(0, 1.05, .012), 0xe4ebef], [shShape(.44, 1.24, .07), 0xd6a838, M4(0, .98, -.33, 0, Math.PI), 0xf4cf6a], [box(.09, .84, .03), 0xf7e3a1, M4(0, .94, -.445)], [box(.6, .09, .03), 0xf7e3a1, M4(0, 1.14, -.445)], [cyl(.37, .43, .05, 12), 0x8b959c, M4(0, 1.55, 0, -.06), 0xb4bec5], [dome(.265), 0x9aa5ad, M4(0, 1.56, 0, -.06), 0xe4ebef], [cyl(.27, .275, .06, 11), 0xe0b040, M4(0, 1.59, 0, -.06)]] }
-  ]
+  ],
+  // налётчик: повязка на голове, меховой ворот, борода
+  [{ cloth: [[lathe([[.255, 1.5], [.25, 1.6], [.19, 1.7], [.08, 1.755], [0, 1.76]], 11), 0xd4d4d4, M4(0, 0, -.015, 0), 0xffffff], [sph(.06, 6, 5), 0xffffff, M4(.03, 1.53, -.27)], [box(.07, .2, .03), 0xe0e0e0, M4(.07, 1.42, -.29, .2, 0, .3)], [box(.06, .16, .03), 0xffffff, M4(-.03, 1.43, -.29, .2, 0, -.25)], [cyl(.325, .335, .085, 11), 0xe6e6e6, M4(0, .83, 0), 0xffffff]], fix: [[lathe([[.385, .47], [.37, .62], [.325, .82], [.29, 1.02], [.21, 1.24], [.1, 1.32]]), 0x54473b, null, 0x7d6b59], ...hem(11, .355, .45, 0x463a30), ...fur(9, .235, 1.23, 0x8a6b4c, 0xb0906b, 1.05), [sph(.215, 10, 8), 0xe3b591, M4(0, 1.46, .02)], [sph(.17, 8, 6), 0x5a3d2a, M4(0, 1.35, .1, .2, 0, 0, 1.08, .85, .85), 0x74523a], [sph(.045, 6, 5), 0xd9a27c, M4(0, 1.46, .235)], [sph(.235, 9, 6), 0x5a3d2a, M4(0, 1.45, -.045, 0, 0, 0, 1, .82, 1)], [box(.09, .7, .04), 0x3b2e24, M4(0, 1.03, .28, -.2, 0, .55)]] }],
+  // браконьер: волчья шкура с ушами
+  [{ cloth: [[lathe([[.31, 1.13], [.27, 1.2], [.2, 1.3]], 11), 0xe0e0e0, null, 0xffffff], [cyl(.32, .33, .08, 11), 0xe6e6e6, M4(0, .83, 0), 0xffffff]], fix: [[lathe([[.38, .47], [.365, .62], [.32, .82], [.285, 1.02], [.2, 1.24], [.1, 1.32]]), 0x4c5a3a, null, 0x76855a], ...hem(10, .35, .45, 0x3f4b30), [sph(.2, 9, 7), 0xe3b591, M4(0, 1.44, .07)], [sph(.27, 11, 8), 0x757c80, M4(0, 1.53, -.05), 0xa3aaad], [sph(.12, 8, 6), 0x858c90, M4(0, 1.65, .2, .25, 0, 0, .95, .72, 1.5), 0xb4babc], [sph(.042, 6, 5), 0x2a2d2f, M4(0, 1.66, .37)], ...[-1, 1].flatMap(x => [[new THREE.ConeGeometry(.08, .22, 6), 0x757c80, M4(x * .165, 1.81, -.03, -.1, 0, -x * .28), 0xb4babc], [sph(.024, 5, 4), 0x2a2d2f, M4(x * .095, 1.715, .235)]]), [lathe([[.35, .62], [.33, .8], [.27, 1.1], [.2, 1.3]], 11), 0x757c80, M4(0, 0, -.1, .05), 0xa3aaad], [sph(.075, 7, 5), 0x858c90, M4(0, .55, -.45, -.5, 0, 0, .9, 2.6, .9), 0xb4babc], ...quiver(4)] }],
+  // секироносец: широкий, рогатый шлем, рыжая борода, мех
+  [{ cloth: [[lathe([[.44, .44], [.42, .6], [.37, .82]]), 0xcfcfcf, null, 0xffffff]], fix: [[lathe([[.385, .78], [.375, .95], [.33, 1.15], [.2, 1.32], [.1, 1.36]]), 0x5f4a38, null, 0x8a6d52], [cyl(.39, .395, .11, 12), 0x3a2d22, M4(0, .84, 0)], [cyl(.085, .085, .05, 10), 0xd6ab4e, M4(0, .84, .385, 1.571)], ...fur(10, .315, 1.21, 0x8d8478, 0xbdb4a6, 1.2), [sph(.215, 10, 8), 0xe8bc98, M4(0, 1.47, .03)], [sph(.18, 9, 7), 0xa9552d, M4(0, 1.29, .13, .25, 0, 0, 1.1, 1.35, .8), 0xc4713f], [sph(.05, 6, 5), 0xd9a27c, M4(0, 1.46, .245)], ...[-1, 1].map(x => [sph(.075, 6, 5), 0xa9552d, M4(x * .075, 1.4, .215, 0, 0, x * .4, 1.3, .6, .7)]), [dome(.265, 12), 0x66707a, M4(0, 1.51, 0, 0, 0, 0, 1, 1.02, 1), 0xb2bcc2], [cyl(.272, .278, .075, 12), 0x474f55, M4(0, 1.52, 0)], [sph(.045, 6, 5), 0x474f55, M4(0, 1.78, 0)], ...[-1, 1].flatMap(x => [[cyl(.05, .075, .2, 8), 0xd9caa4, M4(x * .325, 1.62, 0, 0, 0, -x * 1.2)], [sph(.054, 7, 5), 0xe6d9b8, M4(x * .415, 1.665, 0)], [new THREE.ConeGeometry(.053, .3, 8), 0xf5edd8, M4(x * .445, 1.81, 0, 0, 0, -x * .16)]])] }]
 ].map(t => t.map(g => ({ cloth: merge(g.cloth), fix: merge(g.fix) }))), FLAT = GEO.flat();
 const mkFork = (L, w, tine, wood, iron, bright, collar) => merge([[cyl(.035, .038, L, 5), wood, M4(0, 0, L / 2 - .72, 1.571)], [box(w * 2 + .05, .055, .06), iron, M4(0, 0, L - .72)], ...[-w, 0, w].map(x => [new THREE.ConeGeometry(.026 + tine * .02, tine, 4), bright, M4(x, 0, L - .72 + tine / 2, 1.571)]), ...(collar ? [[cyl(.065, .065, .16, 7), collar, M4(0, 0, L - .86, 1.571)]] : []), [sph(.085, 6, 5), SKIN, M4(0, 0, -.25)], [sph(.085, 6, 5), SKIN, M4(0, 0, .3)]]);
 const forkG = [mkFork(1.9, .17, .42, 0xa67c4e, 0x9a7144, 0xb98d5c), mkFork(2.1, .2, .56, 0x8f6a42, 0x747e85, 0xc3cbd1, 0x747e85), mkFork(2.3, .27, .78, 0x6b4a30, 0x9aa5ad, 0xf2f7fa, 0xe0b040)];
@@ -593,14 +604,14 @@ const shieldG = [
   { fix: [[shShape(.34, .86, .06), 0x98a2a8, null, 0xc3cbd0], [sph(.09, 8, 5), 0xc3cbd0, M4(0, .02, .12)]], cloth: [[shShape(.285, .76, .09), 0xe4e4e4, null, 0xffffff]] },
   { fix: [[shShape(.4, 1.06, .07), 0xd6a838, null, 0xf4cf6a], [box(.09, .8, .03), 0xf7e3a1, M4(0, -.03, .125)], [box(.56, .09, .03), 0xf7e3a1, M4(0, .12, .125)], [sph(.09, 8, 5), 0xffffff, M4(0, .12, .14)]], cloth: [[shShape(.335, .94, .11), 0xe4e4e4, null, 0xffffff]] }
 ].map(g => ({ fix: merge(g.fix), cloth: merge(g.cloth) }));
-// оружие орков: рукоять вдоль z, как у меча
+// оружие разбойников: рукоять вдоль z, как у меча
 const clubG = merge([[cyl(.095, .035, .85, 7), 0x6b4a30, M4(0, 0, .38, 1.571), 0x8f6a45], ...[0, 1, 2, 3, 4].map(i => [new THREE.ConeGeometry(.026, .12, 4), 0xc9c3b0, M4(Math.cos(i * 1.257) * .1, Math.sin(i * 1.257) * .1, .58 + (i % 2) * .13, 0, 0, i * 1.257 - 1.571)]), [sph(.09, 6, 5), 0xe3b591, M4(0, 0, .02)]]);
 const cleavG = merge([[(() => { const q = new THREE.Shape(); q.moveTo(-.03, 0); q.lineTo(.05, 0); q.lineTo(.13, .5); q.lineTo(.04, .72); q.lineTo(-.05, .6); q.lineTo(-.03, 0); return new THREE.ExtrudeGeometry(q, { depth: .035, bevelEnabled: false }).translate(0, 0, -.017).rotateX(Math.PI / 2).rotateZ(Math.PI / 2); })(), 0x8f8a80, M4(0, 0, .14), 0xc2bdb0], [cyl(.032, .032, .28, 5), 0x3a2a20, M4(0, 0, 0, 1.571)], [sph(.09, 6, 5), 0xe3b591, M4(0, 0, .02)]]);
 const axeHead = (() => { const q = new THREE.Shape(); q.moveTo(-.04, -.07); q.lineTo(.12, -.09); q.quadraticCurveTo(.24, -.2, .34, -.25); q.quadraticCurveTo(.44, 0, .34, .23); q.quadraticCurveTo(.22, .14, .12, .09); q.lineTo(-.04, .07); q.lineTo(-.04, -.07); return new THREE.ExtrudeGeometry(q, { depth: .05, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -.025).rotateY(-Math.PI / 2).rotateX(Math.PI / 2); })();
 const axeG = merge([[cyl(.034, .04, 1.25, 6), 0x5d4029, M4(0, 0, .4, 1.571)], [axeHead, 0x7f898f, M4(0, 0, .86), 0xd5dcdf], [cyl(.055, .055, .2, 6), 0x40474c, M4(0, 0, .86, 1.571)], [sph(.095, 6, 5), 0xe0b08c, M4(0, 0, .02)]]);
 const pbowG = merge([...bowPts.slice(1).map((p, i) => { const q = bowPts[i], f = v => [v[0] * .86, v[1] * 1.25 + (Math.abs(v[0]) > .65 ? .2 : 0)], a = f(p), b = f(q), dy = a[0] - b[0], dz = a[1] - b[1]; return [box(.065, Math.hypot(dy, dz) + .02, .08), i % 3 ? 0x3f2d20 : 0xe8dcc0, M4(0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(dz, dy))]; }), [sph(.085, 6, 5), 0xe3b591, null]]);
 const rsh = { fix: [[cyl(.5, .5, .07, 16), 0x7a5636, M4(0, 0, 0, 1.571), 0x9a7148], ...[-.24, -.08, .08, .24].map(x => [box(.018, .84 - Math.abs(x) * .6, .02), 0x4d3726, M4(x, 0, .04)]), [new THREE.TorusGeometry(.49, .04, 5, 18), 0x5d666c, M4(0, 0, .02)], [dome(.13, 9), 0x8b959c, M4(0, 0, .03, 1.571), 0xc3cbd0], ...[0, 1, 2, 3, 4, 5].map(i => [sph(.03, 5, 4), 0xc3cbd0, M4(Math.cos(i * TAU / 6) * .49, Math.sin(i * TAU / 6) * .49, .06)])], cloth: [[box(.94, .15, .02), 0xffffff, M4(0, 0, .042)], [box(.15, .94, .02), 0xffffff, M4(0, 0, .042)]] };
-// ───────── Орки: гранёные формы ─────────
+// ───────── Людоед и вожак: гранёные формы ─────────
 const facet = (V, T) => { const p = []; for (const [a, b, c] of T) p.push(...V[a], ...V[b], ...V[c]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; };
 const skin3 = (V, n, k) => { const T = []; for (let j = 0; j < k - 1; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; T.push([a, a + n, b], [b, a + n, b + n]); } for (let i = 1; i < n - 1; i++) { T.push([0, i, i + 1]); const o = (k - 1) * n; T.push([o, o + i + 1, o + i]); } return facet(V, T); };
 // тело по поперечным сечениям снизу вверх: [высота, полуширина, полуглубина, сдвиг вперёд, сдвиг вбок]; e < 1 — квадратнее
@@ -612,14 +623,14 @@ const both = f => [-1, 1].flatMap(f), IVORY = 0xf3e8cb, HORN = 0xcdb98c;
 const cone = (r, h, n = 5) => new THREE.ConeGeometry(r, h, n);
 const plate = (pts, d) => { const q = new THREE.Shape(); pts.forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); return new THREE.ExtrudeGeometry(q, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); };
 // голова орка: челюсть вперёд, клыки снизу, нависшие брови, уши торчком. k — размер, p — палитра
-const orcHead = (p, x = 0, y = 0, z = 0, k = 1, o = {}) => [
+const orcHead = (p, x, y, z, k) => [
   [loft([[-.2, .13, .11, .07], [-.13, .2, .17, .07], [-.02, .215, .19, .04], [.08, .2, .2, 0], [.19, .17, .17, -.02], [.25, .08, .08, -.03]], 9, .75), p[0], null, p[1]],
   [loft([[-.23, .11, .07, .17], [-.17, .175, .11, .16], [-.09, .185, .11, .15], [-.065, .16, .09, .15]], 8, .65), p[1], null, p[3] || p[1]],
-  ...(o.nobrow ? [] : [[box(.36, .075, .12), p[2], M4(0, .09, .165, .3), p[0]]]), [loft([[-.045, .06, .05, .24], [.02, .045, .045, .225], [.07, .025, .03, .2]], 6, .8), p[1]],
+  [box(.36, .075, .12), p[2], M4(0, .09, .165, .3), p[0]], [loft([[-.045, .06, .05, .24], [.02, .045, .045, .225], [.07, .025, .03, .2]], 6, .8), p[1]],
   [box(.27, .022, .02), 0x2a1c1a, M4(0, -.072, .245)],
   ...both(s => [[box(.062, .04, .02), 0x1c1512, M4(s * .085, .035, .212, 0, s * .2)], [box(.036, .024, .02), p[4], M4(s * .085, .035, .222, 0, s * .2, s * .25)], [tube([[s * .115, -.1, .245, .028], [s * .125, -.03, .275, .024], [s * .115, .045, .27, .004]], 5), IVORY],
     [tube([[s * .18, .02, .02, .055], [s * .3, .07, -.03, .045], [s * .42, .15, -.08, .004]], 4), p[0], null, p[1]]])
-].map(([g, c, m, t]) => [g, c, M4(x, y, z, o.rx || 0, 0, 0, k).multiply(m || new THREE.Matrix4()), t]);
+].map(([g, c, m, t]) => [g, c, M4(x, y, z, 0, 0, 0, k).multiply(m || new THREE.Matrix4()), t]);
 const at = (parts, m) => parts.map(([g, c, q, t]) => [g, c, m.clone().multiply(q || new THREE.Matrix4()), t]);
 
 const GRN = [0x3d6b45, 0x74a85c, 0x2f5237, 0x8dbb6e, 0xffc93a], DK = 0x39424a, ST = 0x6d7a84, LT = 0xaebac2, LEA = 0x4a3426, LEB = 0x7b583c, GLD = 0xd6a23e; // кожа (низ, верх, тень, блик, глаза), железо, ремни, золото
@@ -643,28 +654,69 @@ const armA = [[tube([[0, .04, 0, .19], [.09, -.14, .03, .2], [.12, -.34, .1, .15
 const cleaver = [[cyl(.042, .05, .95, 6), 0x3b2a20, M4(0, 0, .12, 1.571), 0x6b4a34], [cyl(.075, .075, .1, 6), GLD, M4(0, 0, -.36, 1.571)], [plate([[-.13, .42], [.2, .4], [.36, .75], [.4, 1.25], [.27, 1.62], [.1, 1.42], [-.02, 1.55], [-.16, 1.34]], .085).rotateX(Math.PI / 2).rotateZ(-Math.PI / 2), DK, null, ST], [plate([[.2, .4], [.36, .75], [.4, 1.25], [.27, 1.62], [.21, 1.5], [.29, 1.22], [.26, .78], [.13, .42]], .05).rotateX(Math.PI / 2).rotateZ(-Math.PI / 2), 0xe6edf0, M4(0, -.035, 0)], ...[.7, .98, 1.24].map(z => [cyl(.035, .035, .1, 6), GLD, M4(0, .06, z, 0, 0, 1.571)])];
 
 const bleg = (p, w, extra = []) => merge([[loft([[-.5, w * 1.05, w * 1.35, .06], [-.42, w * .95, w * 1.15, .04], [-.32, w * .8, w * .85, 0], [-.12, w * 1.15, w * 1.15, 0], [.06, w * 1.1, w * 1.1, 0]], 7, .75), p[0], null, p[1]], ...[-1, 0, 1].map(x => [box(w * .55, .09, .1), p[2], M4(x * w * .68, -.455, .06 + w * 1.4), p[3]]), ...extra]);
-const tors = (p, w = 1) => [[loft([[.5, .27 * w, .24, 0], [.68, .3 * w, .26, 0], [.92, .33 * w, .27, .02], [1.1, .36 * w, .27, .02], [1.22, .27 * w, .21, .03], [1.29, .14, .13, .05]], 9, .8), p[0], null, p[1]]];
-const sash = [[loft([[.76, .325, .285], [.86, .345, .295]], 9, .8), 0xd8d8d8, null, 0xffffff], [plate([[-.13, .2], [.13, .2], [.11, -.12], [.03, -.05], [-.03, -.15], [-.1, -.08]], .04), 0xffffff, M4(0, .6, .3, .06)]];
-const kilt = [[loft([[.44, .37, .33], [.6, .345, .3], [.78, .32, .28]], 9, .8), LEA, null, LEB], ...hem(9, .33, .44, 0x3a2a20)], kidH = o => orcHead(GRN, 0, 1.47, .1, 1.02, o);
-const orcs = [ // налётчик, браконьер, секироносец; руки и ноги приделаны отдельно
-  { cloth: [...sash, [loft([[1.555, .235, .235, .075], [1.63, .23, .23, .07]], 9, .8), 0xe4e4e4, null, 0xffffff]], fix: [...tors(GRN), ...kilt, ...kidH({}), [box(.09, .72, .04), LEA, M4(0, 1.02, .29, -.08, 0, .62), LEB], [tube([[0, 1.68, .06, .05], [0, 1.82, .02, .045], [0, 1.84, -.1, .055], [0, 1.7, -.2, .003]], 5), 0x1d1a1c, null, 0x453a3c], [loft([[1.1, .15, .16, .02, -.33], [1.22, .15, .17, .02, -.3], [1.31, .07, .09, .02, -.25]], 7, .8), LEB, null, 0xa87d56]] },
-  { cloth: [...sash, [loft([[1.14, .3, .26, .02], [1.24, .27, .23, .02], [1.32, .19, .17, .03]], 9, .8), 0xe0e0e0, null, 0xffffff]], fix: [...tors(GRN, .9), ...kilt, ...kidH({ nobrow: 1 }), [loft([[1.4, .25, .16, -.1], [1.55, .265, .26, .02], [1.7, .22, .23, .03], [1.8, .1, .12, .01]], 8, .8), 0x5c5550, null, 0x9a9087], [loft([[1.63, .11, .1, .3], [1.7, .1, .12, .24], [1.77, .06, .07, .2]], 6, .75), 0x6b635d, null, 0xb0a69c], [box(.07, .05, .04), 0x1f1b1a, M4(0, 1.69, .39)], ...both(s => [[cone(.07, .2, 4), 0x5c5550, M4(s * .16, 1.86, 0, 0, .5, -s * .25), 0x9a9087]]), [loft([[.6, .3, .05, -.33], [.95, .27, .07, -.29], [1.24, .22, .07, -.2]], 7, .7), 0x5c5550, null, 0x9a9087], ...quiver(4).map(([g, c, m, t]) => [g, c, M4(0, 0, -.08).multiply(m), t])] },
-  { cloth: [[loft([[.42, .41, .36], [.6, .38, .33], [.8, .35, .3]], 9, .8), 0xcfcfcf, null, 0xffffff]], fix: [...tors(GRN, 1.12), [loft([[.8, .37, .31, .02], [.95, .39, .33, .03], [1.1, .41, .32, .03], [1.22, .3, .24, .03]], 9, .75), 0x4b4038, null, 0x84705e], [loft([[.76, .375, .325, .01], [.85, .38, .33, .01]], 9, .8), LEA, null, LEB], [box(.13, .11, .05), GLD, M4(0, .81, .34)], ...both(s => [[loft([[1.08, .16, .18, .02, s * .39], [1.2, .17, .19, .02, s * .37], [1.33, .08, .1, .02, s * .3]], 8, .8), DK, null, LT], [cone(.04, .17), IVORY, M4(s * .42, 1.36, .02, 0, 0, -s * .5)], [tube([[s * .2, 1.66, .06, .06], [s * .33, 1.67, .07, .053], [s * .43, 1.77, .1, .036], [s * .43, 1.93, .15, .003]], 6), HORN, null, IVORY]]), ...kidH({ nobrow: 1 }), [loft([[1.53, .245, .255, .075], [1.66, .235, .235, .065], [1.78, .14, .15, .05], [1.84, .02, .02, .04]], 9, .8), DK, null, LT], [loft([[1.535, .255, .265, .078], [1.59, .255, .265, .078]], 9, .8), GLD], [box(.05, .16, .05), GLD, M4(0, 1.5, .345)]] }
-];
 const pack2 = g => ({ cloth: merge(g.cloth), fix: merge(g.fix) });
-// big — людоед и вожак, leg — его нога, arm — руки с осью в плече: с тесаком и пустая; у малых: плечо, предплечье, кисть, нога
+// big — людоед и вожак, leg — нога, arm — руки с осью в плече: с тесаком и пустая
 const ORC = {
-  big: [brute(false), brute(true)].map(pack2), kid: orcs.map(pack2), leg: bleg(GRN, .17), sh: [.56, 1.2, .06],
-  arm: [merge([...armA, ...at(cleaver, M4(.01, -.54, .6, -.35))]), merge(at(armA, M4(0, 0, 0, .45)))],
-  up: merge([[tube([[0, 0, 0, .115], [0, 0, .45, .12], [0, 0, 1, .085]], 6), GRN[0], null, GRN[1]]]),
-  lo: merge([[tube([[0, 0, 0, .09], [0, 0, .4, .1], [0, 0, 1, .07]], 6), GRN[0], null, GRN[1]], [tube([[0, 0, .5, .108], [0, 0, .85, .092]], 6), LEA, null, LEB]]),
-  hand: merge([[rock(.115, 1), GRN[0], null, GRN[1]]]),
-  shin: merge([[tube([[0, -.42, 0, .1], [0, -.2, 0, .1], [0, .04, 0, .12]], 6), GRN[0], null, GRN[1]], [loft([[-.5, .105, .17, .05], [-.4, .1, .13, .02], [-.28, .1, .1, 0]], 6, .7), LEA, null, LEB]])
+  big: [brute(false), brute(true)].map(pack2), leg: bleg(GRN, .17), sh: [.56, 1.2, .06],
+  arm: [merge([...armA, ...at(cleaver, M4(.01, -.54, .6, -.35))]), merge(at(armA, M4(0, 0, 0, .45)))]
 };
 { // пустая рука левая: отражаем и разворачиваем треугольники
   const g = ORC.arm[1]; for (const k of ['position', 'normal']) { const a = g.attributes[k]; for (let i = 0; i < a.count; i++) a.setX(i, -a.getX(i)); }
   for (const a of Object.values(g.attributes)) { const d = a.array; for (let i = 0; i < d.length; i += 9) for (let k = 3; k < 6; k++) { const t = d[i + k]; d[i + k] = d[i + k + 3]; d[i + k + 3] = t; } }
 }
+// ───────── Волки: части с осями в суставах, морда смотрит в +z. b — низ шерсти, t — спина, l — грудь, d и dt — щетина, i — ухо, e — глаза, n — нос, s — морда
+const lz = (rows, n = 9, e = .8) => loft(rows.map(([z, w, h, y]) => [z, w, h, -y]), n, e).rotateX(Math.PI / 2); // сечения вдоль тела: [вперёд, полуширина, полувысота, высота центра]
+const tuft = (x, y, z, rx, rz, r, h, c, t) => [cone(r, h, 4), c, M4(x, y, z, rx, 0, rz, 1, 1, .6), t];
+const WPAL = {
+  grey: { b: 0x82827f, t: 0x4d5053, l: 0xb9b3a6, d: 0x33363a, dt: 0x5f6468, i: 0x9c7468, e: 0xffc02e, n: 0x1b191b, s: 0x6b625e },
+  white: { b: 0xccd3da, t: 0xf3f5f6, l: 0xf6f3ea, d: 0xaebccb, dt: 0xffffff, i: 0xc99490, e: 0x4fc3ff, n: 0x2a2a33, s: 0xb9b2b4 }
+};
+const wolfG = kind => { // L(волк, варг): звери на четверть варги
+  const p = WPAL[kind], boss = kind === 'white', L = (a, b) => a + (b - a) * .25, m = boss ? 1.15 : 1;
+  const wy = L(.86, .98), hy = L(.76, .7); // центр плеч и центр крупа: спина идёт вниз к хвосту
+  const top = z => z > .25 ? wy + L(.34, .4) : hy + .2 + (wy + L(.34, .4) - hy - .2) * Math.max(0, (z + .6) / .85) ** 1.15;
+  const spike = (x, z, h, r, lean, side = 0) => [cone(r, h, 4), p.d, M4(x, top(z) - .05 - Math.abs(x) * .5, z, -lean, 0, side, 1, 1, .7), p.dt];
+  const body = [
+    [lz([[-.7, .09, .1, hy + .06], [-.6, .18, .18, hy + .03], [-.38, .205, .21, hy + .01], [-.14, L(.21, .2), L(.23, .22), L(.77, .77)], [.1, L(.28, .32), L(.32, .36), L(.8, .84)], [.32, L(.33, .4), L(.37, .43), wy - .04], [.52, L(.3, .36), L(.33, .37), wy], [.68, L(.22, .26), L(.24, .27), wy + .02], [.76, .13, .15, wy + .02]], 11, .78), p.b, null, p.t],
+    [lz([[.12, .18, .12, .54], [.36, .26, .18, .6], [.58, .24, .2, .7], [.72, .15, .15, .82]], 8), p.l, null, p.b],
+    // лопатки
+    ...both(s => [[loft([[.52, .1, .15, .36, s * L(.24, .3)], [.76, .14, .2, .36, s * L(.27, .33)], [1.0, .13, .19, .32, s * L(.24, .29)], [1.18, .06, .1, .28, s * L(.16, .2)]], 8, .8), p.b, null, p.t]]),
+    // гребень щетины от загривка до крупа и рваная грива по бокам
+    ...[-.46, -.3, -.14, .02, .17, .31, .45, .58].map((z, i) => spike(0, z, [.2, .24, .29, .34, .37, .36, .3, .24][i] * m, [.07, .08, .09, .1, .11, .11, .1, .09][i], 1.2)),
+    ...both(s => [-.02, .16, .33, .5].map((z, i) => spike(s * (.13 + i * .015), z, [.26, .3, .3, .25][i] * m, .085, 1.2, -s * .55))),
+    ...both(s => [0, 1, 2].map(i => tuft(s * L(.27, .32), wy - .02 - i * .15, .6 - i * .03, -1.25, -s * (.9 + i * .45), .1 * m, .3 * m, i === 2 ? p.l : p.dt, p.d))),
+    ...[-.14, .02, .16].map(x => tuft(x, .6, .62, Math.PI - .35, 0, .09, .24, p.l, p.l))
+  ];
+  const jaw = M4(0, -.13, .06, .3);
+  const head = [
+    [lz([[-.2, .21, .23, .0], [.04, .23, .22, .0], [.2, .18, .17, 0]], 9), p.b, null, p.t],
+    ...at([
+      [lz([[-.18, .17, .15, .02], [-.03, L(.22, .25), .19, .015], [.1, L(.21, .235), .17, 0], [.22, L(.15, .19), .14, -.02]], 9, .72), p.b, null, p.t],
+      // широкая тупая морда
+      [lz([[.1, L(.14, .18), L(.1, .125), -.03], [.28, L(.11, .155), L(.085, .115), -.035], [L(.43, .42), L(.09, .135), L(.07, .1), -.03], [L(.48, .47), L(.065, .1), L(.05, .07), -.025]], 8, .65), p.s, null, p.b], [box(L(.1, .13), .07, .07), p.n, M4(0, .025, L(.47, .465))],
+      // складки оскала
+      ...[.2, .27, .34].map(z => [box(L(.16, .2), .022, .025), p.d, M4(0, L(.055, .085) - (z - .2) * .06, z, .5), p.s]),
+      [lz([[-.04, L(.13, .17), .06, 0], [.18, L(.1, .145), .05, 0], [.36, L(.075, .12), .042, .01], [.41, .05, .025, .015]], 7, .65), p.b, jaw, p.l], [box(L(.13, .19), .014, .3), 0x8f3833, M4(0, -.085, .2, .3)],
+      ...both(s => [
+        [tube([[s * L(.055, .09), -.06, .39, .024], [s * L(.06, .1), -.13, .405, .019], [s * L(.06, .1), -.21, .395, .002]], 5), IVORY], ...[.31, .25].map(z => [cone(.017, .07, 4), IVORY, M4(s * L(.08, .125), -.135, z, Math.PI)]),
+        // нижние клыки торчат вверх, как у орка
+        [tube([[s * L(.06, .1), -.21, .37, .027], [s * L(.085, .145), -.12, .42, .022], [s * L(.09, .15), -.01, .43, .002]], 5), IVORY],
+        [box(.115, .07, .03), p.n, M4(s * L(.12, .135), .05, .222, 0, s * .4, s * .35)], [box(.072, .042, .03), p.e, M4(s * L(.121, .136), .047, .236, 0, s * .4, s * .35)],
+        [box(.16, .045, .08), p.d, M4(s * L(.115, .13), .115, .2, .1, s * .4, s * .36), p.dt],
+        // короткие уши прижаты назад
+        [plate([[-.075, 0], [.075, 0], [.045, .11], [.0, L(.27, .16)], [-.02, .1]], .05), p.d, M4(s * L(.15, .19), .12, -.06, L(-.5, -.75), s * .5, -s * L(.4, .7)), p.t], [plate([[-.04, .02], [.04, .02], [.0, L(.19, .11)]], .02), p.i, M4(s * L(.153, .193), .125, -.03, L(-.5, -.75), s * .5, -s * L(.4, .7))],
+        tuft(s * L(.2, .23), -.06, -.02, -1.25, -s * 1.1, .1, .28 * m, p.dt, p.d), tuft(s * L(.17, .2), -.16, -.02, -1.25, -s * 1.8, .09, .24 * m, p.l, p.b)]),
+      ...(boss ? [[box(.02, .22, .02), 0xb5524e, M4(.13, .07, .222, .1, .4, .25)], [box(.02, .15, .02), 0xb5524e, M4(.18, .05, .2, .1, .45, .25)]] : [])
+    ], M4(0, L(.06, -.02), .3, .1, 0, 0, L(1.1, 1.16)))
+  ];
+  const paw = (y, z, q) => [[loft([[y - .05, .1 * q, .14 * q, z + .04], [y + .03, .09 * q, .115 * q, z + .025], [y + .09, .06 * q, .065 * q, z]], 7, .7), p.s, null, p.b], ...[-1, 0, 1].map(i => [cone(.02 * q, .1 * q, 4), IVORY, M4(i * .055 * q, y - .025, z + .2 * q, 1.85)])];
+  const fy = L(.7, .76), hyp = .64, w = L(1.12, 1.3);
+  const front = [[tube([[0, .14, -.04, .13 * w], [0, -.1, -.03, .115 * w], [0, -.32, .02, .075 * w], [0, .1 - fy, .02, .06 * w]], 8), p.b, null, p.t], tuft(0, -.24, -.1, Math.PI + .5, 0, .07, .22, p.d, p.b), ...paw(.05 - fy, .03, w)];
+  const hind = [[tube([[0, .14, .02, .13], [0, -.06, .07, .165], [0, -.24, .07, .105], [0, -.37, -.11, .065], [0, .08 - hyp, -.05, .055]], 7), p.b, null, p.t], ...paw(.05 - hyp, -.03, L(1, 1.1))];
+  const tail = [[tube([[0, 0, .05, .06], [0, -.08, -.1, L(.085, .06)], [0, -.24, -.24, L(.11, .07)], [0, -.42, -.32, L(.08, .055)], [0, -.58, -.34, .003]], 6), p.d, null, p.t]];
+  return { body: merge(body), head: merge(head), front: merge(front), hind: merge(hind), tail: merge(tail), piv: { neck: [0, wy + L(.03, -.06), .62], front: [L(.2, .25), fy, .4], hind: [.18, hyp, -.44], tail: [0, hy + .1, -.62] } };
+};
+const WOLVES = ['grey', 'white'].map(wolfG), WDARK = new THREE.Color(1.02, .82, .68);
 const capeG = new THREE.PlaneGeometry(.6, 1, 4, 5).translate(0, .77, 0); { const q = capeG.attributes.position; for (let i = 0; i < q.count; i++) { const t = 1.27 - q.getY(i), x = q.getX(i) * (.75 + t * .55); q.setX(i, x); q.setZ(i, -.27 - t * .2 + x * x * .5); } capeG.computeVertexNormals(); }
 const capeM = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: 0x151515 }); capeM.customProgramCacheKey = () => 'cape'; capeM.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat cd = max(0.0, 1.2 - position.y);\ntransformed.z -= (.06 + .06 * sin(uT * 4.0 + position.x * 4.0 - cd * 4.0 + instanceMatrix[3].x)) * cd;'); };
 const strG = new THREE.BufferGeometry(); // тетива: при натяжении вытягивается по z
@@ -685,15 +737,15 @@ const R = {
   mark: inst(new THREE.CircleGeometry(.36, 14).rotateX(-Math.PI / 2), basic(0xffffff, .8), 200),
   leg: inst(legG, fixMat, CAP * 2), cloth: GEO.flat().map(g => inst(g.cloth, clothMat, CAP)), fix: GEO.flat().map(g => inst(g.fix, fixMat, CAP)),
   fork: forkG.map(g => inst(g, fixMat, CAP)), bow: bowG.map(g => inst(g, fixMat, CAP)), sword: swordG.map(g => inst(g, fixMat, CAP)), shF: shieldG.map(g => inst(g.fix, fixMat, CAP)), shC: shieldG.map(g => inst(g.cloth, clothMat, CAP)), spear: spearG.map(g => inst(g, fixMat, CAP)), penn: inst(pennG, clothMat, CAP), xbow: xbowG.map(g => inst(g, fixMat, CAP)), cape: inst(capeG, capeM, CAP), str: inst(strG, new THREE.MeshBasicMaterial({ color: 0xf4eedd, side: THREE.DoubleSide }), CAP),
-  oC: ORC.kid.map(g => inst(g.cloth, clothMat, 90)), oF: ORC.kid.map(g => inst(g.fix, fixMat, 90)), oup: inst(ORC.up, fixMat, 180), olo: inst(ORC.lo, fixMat, 180), ohd: inst(ORC.hand, fixMat, 180), osh: inst(ORC.shin, fixMat, 180),
   gC: ORC.big.map(g => inst(g.cloth, clothMat, 6)), gF: ORC.big.map(g => inst(g.fix, fixMat, 6)), gleg: inst(ORC.leg, fixMat, 12), garm: ORC.arm.map(g => inst(g, fixMat, 6)),
+  wolf: WOLVES.flatMap((g, i) => ['body', 'head', 'tail', 'front', 'hind'].map((k, j) => inst(g[k], clothMat, (i ? 6 : 90) * (j > 2 ? 2 : 1)))),
   club: inst(clubG, fixMat, 90), cleav: inst(cleavG, fixMat, 90), axe: inst(axeG, fixMat, 90), pbow: inst(pbowG, fixMat, 90), rshF: inst(merge(rsh.fix), fixMat, 90), rshC: inst(merge(rsh.cloth), clothMat, 90), warn: inst(new THREE.RingGeometry(.93, 1, 40).rotateX(-Math.PI / 2), basic(0xd8291c, .95), 6), warnIn: inst(new THREE.CircleGeometry(.98, 36).rotateX(-Math.PI / 2), basic(0xd8291c, .38), 6),
   blood: inst(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), basic(0x8c2119, .82), 420), arr: inst(arrG, arrM, FN), tail: inst(new THREE.ConeGeometry(.035, 1, 4).rotateX(-Math.PI / 2).translate(0, 0, -.5), basic(0xffffff, .5), 260),
   pole: inst(flagG, fixMat, 40), bann: inst(bannG, bannM, 40), puff: inst(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ emissive: 0x2a2a2a }), 340)
 };
 R.blood.renderOrder = -1; R.mark.renderOrder = R.warn.renderOrder = R.warnIn.renderOrder = 1; R.ring.renderOrder = 2;
 const WHITE = new THREE.Color(1, 1, 1), DYN = [...Object.values(R).flat()];
-for (const m of [...R.cloth, ...R.oC, ...R.gC, R.bann, R.puff, R.mark, R.tail, R.cape, R.penn, R.rshC, ...R.shC]) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
+for (const m of [...R.cloth, ...R.gC, ...R.wolf, R.bann, R.puff, R.mark, R.tail, R.cape, R.penn, R.rshC, ...R.shC]) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
 const GOLD = new THREE.Color(0xffc933), TEAM = [new THREE.Color(0x4f86bd), new THREE.Color(0xb8443a), new THREE.Color(0xa050c0)], TEAMF = [new THREE.Color(0x3a72b0), new THREE.Color(0xc23a30), new THREE.Color(0x9440b8)];
 
 // ───────── Звук: всё синтезируется ─────────
@@ -705,6 +757,7 @@ function nz(v, f, q, d, type = 'bandpass', del = 0, f2) { const [g, t] = env(v, 
 function tone(v, f, f2, d, type = 'triangle', del = 0, a = .004) { const [g, t] = env(v, a, d, del), o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + a + d); o.connect(g); o.start(t); o.stop(t + a + d + .05); }
 const SND = {
   roar() { tone(.2, 95, 58, .55, 'sawtooth', 0, .08); nz(.12, 260, 1, .5, 'lowpass'); }, slam() { tone(.4, 85, 32, .35, 'sine'); nz(.35, 180, .7, .3, 'lowpass'); nz(.12, 1400, .8, .12); }, coin() { tone(.1, 1250, 1250, .08); tone(.1, 1660, 1660, .16, 'triangle', .07); },
+  howl() { tone(.13, 290, 540, .5, 'triangle', 0, .15); tone(.15, 540, 500, .8, 'triangle', .5, .1); tone(.05, 1080, 1000, .8, 'sine', .5, .1); tone(.1, 500, 300, .5, 'triangle', 1.3, .05); }, bite() { nz(.2, 1100, 1.5, .06); tone(.12, 190, 80, .12, 'sawtooth'); },
   xbow() { nz(.3, 1500, 1.2, .05); tone(.22, 130, 55, .12, 'square'); },
   bow() { tone(.2, rnd(170, 215), 90, .13); nz(.16, 2600, .8, .22, 'bandpass', .02, 700); }, stick() { nz(.12, 900, 1.5, .05); tone(.08, 240, 130, .06); }, hit() { nz(.24, 420, .9, .09, 'lowpass'); tone(.16, 150, 70, .1); },
   clang() { tone(.07, rnd(900, 1250), 620, .16, 'triangle'); nz(.12, 3200, 3, .07); }, wood() { nz(.2, 700, 1.4, .06); tone(.12, 210, 120, .07); },
@@ -723,10 +776,11 @@ const alive = t => squads.filter(s => s.team === t);
 const housesUp = () => HOUSES.filter(h => h.hp > 0);
 function slotPos(s, i, x = s.x, z = s.z, h = s.h) {
   if (s.type === 3) { const f = i && i < 5, a = !i ? 0 : f ? i - 3 + .5 : i < 7 ? (i - 5.5) * 2.3 : i - 9.5, b = f ? .85 : i < 7 ? -.25 : -1.35; return [x + Math.sin(h) * b + Math.cos(h) * a, z + Math.cos(h) * b - Math.sin(h) * a]; } // шеренга: четверо спереди, остальные за ними
+  if (UNIT[s.type].beast) { const a = !i ? 0 : i % 2 ? -1.5 : 1.5, b = !i ? .8 : -1.2; return [x + Math.sin(h) * b + Math.cos(h) * a, z + Math.cos(h) * b - Math.sin(h) * a]; } // стая клином
   if (!i) return [x, z]; const a = h + (i > 6 ? i : i - .5) * TAU / 6, r = i > 6 ? 2.7 : 1.55; return [x + Math.sin(a) * r, z + Math.cos(a) * r]; }
 function mkMan(s, x, z, lead, boss) {
-  const u = UNIT[s.type], m = { s, mid: s.qn = ((s.qn || 0) + 1) % 64, type: s.type, lv: s.lv, L: LV[s.type][s.lv], team: s.team, x, z, vx: 0, vz: 0, h: s.h, lead, k: u.giant ? GIANT.size : (lead ? LEAD.size * (boss ? 1.45 : 1) : 1) * (u.size || 1), arm: LV[s.type][s.lv].arm + s.A.arm, giant: u.giant, rad: u.giant ? GIANT.rad : 0, slot: 0, ph: rnd(0, 6), fz: rnd(0, 6), cd: rnd(0, .6), atk: 0, aim: 0, draw: 0, foe: null, ft: rnd(0, .25), size: rnd(.94, 1.06), lineT: rnd(0, .3), via: null, kx: 0, kz: 0 };
-  m.hp = (u.hp + s.A.hp) * m.L.hp * (lead && !u.giant ? LEAD.hp * (boss ? 2.3 : 1) : 1) * (s.team ? FOE.hp * foeK : 1); m.hp0 = m.hp; m.scale = m.k; m.boss = boss; if (u.giant) m.size = 1; s.men.push(m); men.push(m); return m;
+  const u = UNIT[s.type]; if (u.beast) lead = false; const m = { s, mid: s.qn = ((s.qn || 0) + 1) % 64, type: s.type, lv: s.lv, L: LV[s.type][s.lv], team: s.team, x, z, vx: 0, vz: 0, h: s.h, lead, k: u.giant ? GIANT.size : (lead ? LEAD.size * (boss ? 1.45 : 1) : 1) * (u.size || 1), arm: LV[s.type][s.lv].arm + s.A.arm, giant: u.giant, rad: u.giant ? GIANT.rad : 0, slot: 0, ph: rnd(0, 6), fz: rnd(0, 6), cd: rnd(0, .6), atk: 0, aim: 0, draw: 0, foe: null, ft: rnd(0, .25), size: rnd(.94, 1.06), lineT: rnd(0, .3), via: null, kx: 0, kz: 0 };
+  m.hp = (u.hp + s.A.hp) * m.L.hp * (lead && !u.giant ? LEAD.hp * (boss ? 2.3 : 1) : 1) * (s.team ? FOE.hp * foeK : 1); m.hp0 = m.hp; m.scale = m.k; m.boss = boss || !!u.alpha; if (u.giant) m.size = 1; s.men.push(m); men.push(m); return m;
 }
 const reslot = s => { s.men.sort((a, b) => b.lead - a.lead); s.men.forEach((m, i) => m.slot = i); };
 function mkSquad(team, type, x, z, n, boss, lv = team ? 0 : lvl[type], ref = null) {
@@ -743,7 +797,7 @@ function start(sv) { // начало миссии (или продолжение
   buildWorld(mapNow()); clearAll(); foeK = war ? WAR.power(war.row) : M.foe; stats = { kills: 0, lost: 0 }; wave = 0; yaw = 0; dist = W < H ? 128 : 88; [tx, tz] = M.cam; placeCam();
   if (sv) { wave = sv.wave; stats = sv.stats; sv.squads.forEach(q => mkSquad(0, q[0], q[1], q[2], q[3])); HOUSES.forEach((h, i) => { h.hp = sv.houses[i]; if (h.hp <= 0) burnt(h); }); }
   else if (war) { if (!view()) { const a = war.army.filter(q => !q.dead); place(a.map(q => q.t), a); } if (net) { net.rd = [0, 0]; net.end = null; if (net.host) { net.b++; if (net.on) net.msg({ t: 'start', b: net.b, w: slim(false) }); } } } else place(roster);
-  phase = 'rest'; restT = REST; paused = false; for (const q of ['#menu', '#end', '#pause', '#pick', '#gal', '#war', '#sqd', '#net', '#hlp']) $(q).hidden = true; $('#hud').hidden = false; cards(true); if (mi || trial || war) hint = 9; $('#again1').hidden = !!war; say(war ? `${war.cell.k === 'boss' ? 'Босс' : `Волна ${waveNo()}`}. ${PLACE[war.cell.map]}. Расставь отряды` : trial === 'b' ? 'Орки идут! Останови их у ворот' : trial ? 'Пробный бой. Останови врага у ворот' : `Миссия ${mi + 1}. ${M.name}. ${M.goal}`, 5);
+  phase = 'rest'; restT = REST; paused = false; for (const q of ['#menu', '#end', '#pause', '#pick', '#gal', '#war', '#sqd', '#net', '#hlp']) $(q).hidden = true; $('#hud').hidden = false; cards(true); if (mi || trial || war) hint = 9; $('#again1').hidden = !!war; say(war ? `${war.cell.k === 'boss' ? 'Босс' : `Волна ${waveNo()}`}. ${PLACE[war.cell.map]}. Расставь отряды` : trial === 'b' ? 'Разбойники идут! Останови их у ворот' : trial ? 'Пробный бой. Останови врага у ворот' : `Миссия ${mi + 1}. ${M.name}. ${M.goal}`, 5);
 }
 const burnt = h => { arrows = arrows.filter(a => a.h !== h); h.hp = 0; h.roof.visible = false; h.walls.material.color.set(0x5b524a); renderer.shadowMap.needsUpdate = true; };
 function say(t, d = 3.2) { const e = $('#msg'); e.textContent = t; e.classList.remove('off'); say.t = d; }
@@ -768,10 +822,26 @@ function hurt(m, d, dx, dz, push = 2.6) { // броня вычитается и�
   if (m.hp <= 0) return; m.hp -= Math.max(1, d - m.arm); quiet = 0; const l = Math.hypot(dx, dz) || 1, k = push * (m.giant ? .03 : m.boss ? .25 : m.lead ? .55 : 1); m.kx += dx / l * k; m.kz += dz / l * k; m.s.hitT = .5; m.flash = .14;
   m.rec = m.giant ? 0 : 1; bleed(m, dx, dz, m.hp <= 0 ? 5 : 3); play('hit');
   if (m.hp <= 0) {
-    const s = m.s; s.men.splice(s.men.indexOf(m), 1); men.splice(men.indexOf(m), 1); m.dead = 0; m.dh = Math.atan2(-dx, -dz); m.vx = dx / l * 3; m.vz = dz / l * 3; corpses.push(m); if (corpses.length > 90) corpses.shift(); play('die', .09); if (m.team) stats.kills++; else stats.lost++; if (m.giant) { play('roar'); say(m.lv ? 'Вожак повержен!' : 'Людоед повержен!', 3); }
+    const s = m.s; s.men.splice(s.men.indexOf(m), 1); men.splice(men.indexOf(m), 1); m.dead = 0; m.dh = Math.atan2(-dx, -dz); m.vx = dx / l * 3; m.vz = dz / l * 3; corpses.push(m); if (corpses.length > 90) corpses.shift(); play('die', .09); if (m.team) stats.kills++; else stats.lost++; if (m.giant) { play('roar'); say(m.lv ? 'Вожак повержен!' : 'Людоед повержен!', 3); } if (m.type === WHITEW) alphaDown();
     if (s.men.length) { if (m.lead) { s.men[0].lead = true; s.men[0].k = 1.18; } reslot(s); } else { squads.splice(squads.indexOf(s), 1); if (sel === s) select(null); if (drag && drag.s === s) drag = null; if (s.ref) s.ref.dead = true; if (!s.team) say(mineS(s) ? 'Отряд погиб' : 'Отряд друга погиб', 2.5); }
   }
 }
+// ───────── Волки ─────────
+function alphaDown() { play('howl'); say('Белый вожак пал, стая разбегается!', 3.5); if (!view() && !men.some(m => m.type === WHITEW)) for (const s of squads) if (s.type === WOLF) scatter(s); }
+function scatter(s, t = 0) { const [x, z] = Object.values(M.spawn).sort((a, b) => Math.hypot(a[0] - s.x, a[1] - s.z) - Math.hypot(b[0] - s.x, b[1] - s.z))[0]; s.flee = t; s.foe = null; s.rage = 0; goTo(s, x, z); }
+function vanish(s) { for (const m of s.men) { m.hp = 0; men.splice(men.indexOf(m), 1); } s.men = []; squads.splice(squads.indexOf(s), 1); }
+const runs = s => s.speed * (s.team ? FOE.speed : 1) * (s.rage > 0 ? PACK.fast : 1);
+function wolfPath(s, f, d) { // если на прямой к добыче стоит пехота, обходим её стороной
+  const ux = (f.cx - s.x) / d, uz = (f.cz - s.z) / d; let b = null, bt = d - 2, side = 0;
+  if (d > 7 && (s.fl || 0) < PACK.flank) for (const o of squads) { if (o.team === s.team || o === f || UNIT[o.type].ranged || o.cx === undefined) continue; const x = o.cx - s.x, z = o.cz - s.z, t = x * ux + z * uz, c = x * uz - z * ux; if (t > 0 && t < bt && Math.abs(c) < 6.5) { bt = t; b = o; side = c > 0 ? -1 : 1; } }
+  if (b) for (const q of [side, -side]) { const [x, z] = freeNear(clamp(b.cx + uz * q * 9.5, B.x0 + 2, B.x1 - 2), clamp(b.cz - ux * q * 9.5, B.z0 + 2, B.z1 - 2)), p = findPath(s.x, s.z, x, z), l = findPath(x, z, f.cx, f.cz); let len = 0, a = [s.x, s.z]; for (const e of [...p, ...l]) { len += Math.hypot(e[0] - a[0], e[1] - a[1]); a = e; } if (p.length && l.length && len < d * 2 + 12) { s.fl = (s.fl || 0) + .5 + d * .03; return [...p, ...l]; } }
+  return findPath(s.x, s.z, f.cx, f.cz);
+}
+function howl(s, dt) { // вожак воет: стая рядом бежит быстрее и кусает сильнее
+  const m = s.men[0]; s.howl = (s.howl ?? 3) - dt; m.howl = Math.max(0, (m.howl || 0) - dt); if (m.howl) { m.held = Math.max(m.held || 0, .1); m.cd = Math.max(m.cd, .25); }
+  if (s.howl > 0 || m.atk > 0 || !nearSquad(s, s.cx, s.cz, 34)) return; s.howl = PACK.every; m.howl = PACK.time; play('howl', 1); for (const o of squads) if (o.team === s.team && o.type === WOLF && o.flee === undefined && o.cx !== undefined && Math.hypot(o.cx - s.cx, o.cz - s.cz) < 40) o.rage = PACK.rage + PACK.time;
+}
+
 // подбираем дугу: обычную, повыше или навесную, чтобы не бить в стену перед собой; 0 — не пробить
 const LOBS = [1, 1.3, 1.65, 2.2], flight = (d, lob, fly = 14.5) => Math.max(fly > 20 ? .2 : .35, d / fly) * lob;
 function findArc(ax, ay, az, bx, by, bz2, fly) {
@@ -792,8 +862,9 @@ const nearSquad = (s, x, z, R2, ok) => { let b = null, bd = R2; for (const o of 
 
 function stepSquad(s, dt) {
   const u = UNIT[s.type], arch = u.ranged; s.hitT -= dt; s.alarm = (s.alarm || 0) - dt; [s.cx, s.cz] = center(s); s.think -= dt;
-  if (s.team && s.think <= 0) { // враг сам решает, куда идти
-    s.think = rnd(.5, .9); const f = nearSquad(s, s.cx, s.cz, !housesUp().length ? 400 : arch ? 24 : 12);
+  if (u.beast) { if (s.rage > 0) s.rage -= dt; if (u.alpha) howl(s, dt); if (s.flee !== undefined) { s.flee += dt; if (s.flee > 18 || Object.values(M.spawn).some(q => Math.hypot(q[0] - s.x, q[1] - s.z) < 4)) return vanish(s); if (!s.path.length && s.think <= 0) { s.think = 1; scatter(s, s.flee); } } }
+  if (s.team && s.think <= 0 && s.flee === undefined) { // враг сам решает, куда идти
+    s.think = rnd(.5, .9); const f = u.beast ? nearSquad(s, s.cx, s.cz, 400, o => UNIT[o.type].ranged) || nearSquad(s, s.cx, s.cz, 400) : nearSquad(s, s.cx, s.cz, !housesUp().length ? 400 : arch ? 24 : 12);
     if (f) { if (s.foe !== f || s.mode !== 'attack') { s.foe = f; s.mode = 'attack'; s.path = []; } s.house = null; }
     else if (!s.house || s.house.hp <= 0 || s.mode === 'attack' || (s.mode === 'idle' && Math.hypot(s.x - s.house.x, s.z - s.house.z) > 8)) { s.foe = null; s.house = housesUp().sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; if (s.house) goTo(s, ...s.house.door, 'raid'); }
   }
@@ -802,12 +873,12 @@ function stepSquad(s, dt) {
     else {
       const f = s.foe, d = Math.hypot(f.cx - s.x, f.cz - s.z), stop = arch && s.team && quiet > 40 ? 1.2 : arch ? rangeTo(s, f.cx, f.cz) * .92 * clamp(1.45 - (s.miss || 0) * .15, .1, 1) : s.type === 3 ? 2.9 : 1.4;
       const wait = s.type === POACH && d < 30 && (s.t0 || 0) < 14 && squads.some(g => g.team && !UNIT[g.type].ranged && g.cx !== undefined && Math.hypot(g.cx - s.x, g.cz - s.z) < 15 && Math.hypot(g.cx - f.cx, g.cz - f.cz) > d - 3); s.t0 = wait ? (s.t0 || 0) + dt : Math.max(0, (s.t0 || 0) - dt * .3); // браконьеры пропускают пехоту вперёд
-      s.rp = (s.rp || 0) - dt; if (d < stop || wait) s.path = []; else if (s.rp <= 0) { s.rp = .5 + d * .03; s.path = findPath(s.x, s.z, f.cx, f.cz); }
+      s.rp = (s.rp || 0) - dt; if (d < stop || wait) s.path = []; else if (s.rp <= 0) { s.rp = .5 + d * .03; s.path = u.beast ? wolfPath(s, f, d) : findPath(s.x, s.z, f.cx, f.cz); }
     }
   }
   if (s.path.length) {
     const [tx, tz] = s.path[0], dx = tx - s.x, dz = tz - s.z, d = Math.hypot(dx, dz), lag = Math.hypot(s.cx - s.x, s.cz - s.z);
-    const v = s.speed * (s.team ? FOE.speed : 1) * (u.giant && (s.men[0].held > 0 || s.men[0].atk > .3) ? .08 : 1) * clamp(1.25 - lag / 4.5, .08, 1) * (inFord(s.x, s.z) ? .55 : 1), st = Math.min(d, v * dt);
+    const v = runs(s) * ((u.giant || u.alpha) && (s.men[0].held > 0 || s.men[0].atk > .3) ? .08 : 1) * clamp(1.25 - lag / 4.5, .08, 1) * (inFord(s.x, s.z) ? .55 : 1), st = Math.min(d, v * dt);
     if (d > .05) { s.x += dx / d * st; s.z += dz / d * st; s.h += wrap(Math.atan2(dx, dz) - s.h) * Math.min(1, dt * 5); }
     const l = s.trail[s.trail.length - 1]; if (!l || Math.hypot(l[0] - s.x, l[1] - s.z) > .8) { s.trail.push([s.x, s.z]); if (s.trail.length > 26) s.trail.shift(); }
     if (d - st < .12) { s.path.shift(); if (!s.path.length && s.mode !== 'attack') { s.mode = 'idle'; s.dest = null; } }
@@ -837,8 +908,9 @@ function stepSquad(s, dt) {
 function stepMan(m, dt) {
   if (m.pins) for (const p of m.pins) p.t += dt;
   if (m.type === 2 || m.type === AXE) { if (m.shp) { for (const p of m.shp) p.t += dt; if (m.shp[0] && m.shp[0].t > LIE + FADE) m.shp.shift(); } m.bump = Math.max(0, (m.bump || 0) - dt / .25); m.guard = (m.guard || 0) + ((m.s.alarm > 0 ? 1 : 0) - (m.guard || 0)) * Math.min(1, dt * 8); }
+  if (m.type === WHITEW) m.guard = (m.guard || 0) + ((m.howl > 0 ? 1 : 0) - (m.guard || 0)) * Math.min(1, dt * 8);
   const s = m.s, u = UNIT[m.type]; m.cd -= dt; m.ft -= dt; m.atk = Math.max(0, m.atk - dt / (u.giant ? GIANT.time : .62)); m.held = (m.held || 0) - dt; m.par = Math.max(0, (m.par || 0) - dt / .4); m.defl = Math.max(0, (m.defl || 0) - dt / .45); m.rec = Math.max(0, (m.rec || 0) - dt / .45); if (m.flash > 0) m.flash -= dt; m.scale += (m.k - m.scale) * Math.min(1, dt * 3);
-  if (m.ft <= 0 || (m.foe && m.foe.hp <= 0)) { m.ft = .22; m.foe = null; let bd = u.aggro; for (const o of men) if (o.team !== m.team) { const d = Math.hypot(o.x - m.x, o.z - m.z) - (o === s.lastFoe ? .3 : 0); if (d < bd) { bd = d; m.foe = o; } } m.clr = m.foe && clearLine(m.x, m.z, m.foe.x, m.foe.z, walkOK); }
+  if (m.ft <= 0 || (m.foe && m.foe.hp <= 0)) { m.ft = .22; m.foe = null; let bd = u.aggro; for (const o of men) if (o.team !== m.team) { const d = Math.hypot(o.x - m.x, o.z - m.z) - (o === s.lastFoe ? .3 : 0) - (u.beast && o.s === s.foe ? 4 : 0); if (d < bd) { bd = d; m.foe = o; } } m.clr = m.foe && clearLine(m.x, m.z, m.foe.x, m.foe.z, walkOK); }
   m.kick = Math.max(0, (m.kick || 0) - dt * 4);
   let [gx, gz] = slotPos(s, m.slot), f = m.foe, fight = false; m.melee = false; const spear = m.type === 3;
   if (spear) { // враг прошёл за острия: 3 секунды ещё держимся, потом копьё мешает
@@ -847,11 +919,11 @@ function stepMan(m, dt) {
   }
   if (!walkOK(gx, gz)) for (const k of [.6, .3, 0]) { const a = lerp(s.x, gx, k), b = lerp(s.z, gz, k); if (walkOK(a, b) || !k) { gx = a; gz = b; break; } }
   if (f) {
-    const d = Math.hypot(f.x - m.x, f.z - m.z), reach = (u.reach + (m.L.reach || 0)) * (m.lead && !u.giant ? 1.15 : 1) + (f.boss ? .4 : 0) + f.rad, moving = s.mode === 'move' || s.mode === 'raid', leash = Math.hypot(f.x - s.x, f.z - s.z) < (s.mode === 'attack' ? 11 : 9.5);
+    const d = Math.hypot(f.x - m.x, f.z - m.z), reach = (u.reach + (m.L.reach || 0)) * (m.lead && !u.giant ? 1.15 : 1) + (f.boss ? .4 : 0) + f.rad, moving = s.mode === 'move' || s.mode === 'raid' || u.beast && s.path.length > 0 && f.s !== s.foe, leash = Math.hypot(f.x - s.x, f.z - s.z) < (s.mode === 'attack' ? 11 : 9.5);
     if (d < reach) { m.melee = fight = true; if (!moving) { // держим дистанцию вил: подшаг, отход, шаг вбок
         const hold = spear && m.weak < .5; if (hold && s.mode !== 'attack') { gx = lerp(gx, m.x, .3); gz = lerp(gz, m.z, .3); } else {
         const a = Math.atan2(m.x - f.x, m.z - f.z) + Math.sin(T * 1.1 + m.fz) * .3, w = u.ranged ? .8 + f.rad : hold ? reach * .88 : spear ? 1.7 : reach * (m.atk > .35 ? .72 : .84 + .1 * Math.sin(T * 2.6 + m.fz * 2)); gx = f.x + Math.sin(a) * w; gz = f.z + Math.cos(a) * w; if (!walkOK(gx, gz)) { gx = m.x; gz = m.z; } } }
-      if (u.giant) { if (m.cd <= 0 && m.atk <= 0) { m.cd = u.cd * rnd(.9, 1.15); m.atk = 1; m.aN = (m.aN || 0) + 1; m.hitAt = GIANT.wind; const k = Math.min(1, GIANT.far / d); m.slam = [m.x + (f.x - m.x) * k, m.z + (f.z - m.z) * k]; warns.push({ x: m.slam[0], z: m.slam[1], t: 0, m }); play('roar', 1); } } else if (m.cd <= 0 && !m.par && (!spear || m.brace > .6)) { m.cd = u.cd * rnd(.85, 1.25); m.atk = 1; m.aN = (m.aN || 0) + 1; m.hitAt = .2; m.vic = f; } }
+      if (u.giant) { if (m.cd <= 0 && m.atk <= 0) { m.cd = u.cd * rnd(.9, 1.15); m.atk = 1; m.aN = (m.aN || 0) + 1; m.hitAt = GIANT.wind; const k = Math.min(1, GIANT.far / d); m.slam = [m.x + (f.x - m.x) * k, m.z + (f.z - m.z) * k]; warns.push({ x: m.slam[0], z: m.slam[1], t: 0, m }); play('roar', 1); } } else if (m.cd <= 0 && !m.par && s.flee === undefined && (!spear || m.brace > .6)) { m.cd = u.cd * rnd(.85, 1.25); m.atk = 1; m.aN = (m.aN || 0) + 1; m.hitAt = .2; m.vic = f; } }
     else if (!moving && leash && !u.ranged && m.clr && (!spear || s.mode === 'attack' && !s.path.length || m.weak > .5)) { const k = (d - reach * .8) / d; gx = m.x + (f.x - m.x) * k; gz = m.z + (f.z - m.z) * k; fight = true; }
   }
   if (u.giant) { // дубина бьёт всех в круге, который был виден заранее
@@ -861,22 +933,23 @@ function stepMan(m, dt) {
       for (const v of men.slice()) if (v.team !== m.team) { const dx = v.x - x, dz = v.z - z, q = Math.hypot(dx, dz) / GIANT.area; if (q < 1) hurt(v, u.dmg * FOE.dmg * foeK * (1.15 - q * .5) * rnd(.85, 1.15), dx + (v.x - m.x) * .4, dz + (v.z - m.z) * .4, u.push * (1.1 - q * .4)); }
     }
   } else if (m.hitAt > 0 && (m.hitAt -= dt) <= 0 && m.vic && m.vic.hp > 0) {
-    const v = m.vic, vu = UNIT[v.type], vx = v.x - m.x, vz = v.z - m.z, d = Math.hypot(vx, vz), weak = spear && m.weak > .5;
+    if (u.beast) play('bite', .06); const v = m.vic, vu = UNIT[v.type], vx = v.x - m.x, vz = v.z - m.z, d = Math.hypot(vx, vz), weak = spear && m.weak > .5;
     if (d < u.reach + 1.4 + v.rad) {
-      const go = spear && s.mode === 'attack'; let push = weak ? 1 : u.push * (m.L.push || 1) * (go ? .5 : 1), dmg = (u.dmg + (u.ranged ? 0 : s.A.atk)) * (m.lead ? LEAD.dmg : 1) * m.L.dmg * (m.team ? FOE.dmg * foeK : 1) * rnd(.75, 1.25);
+      const go = spear && s.mode === 'attack'; let push = weak ? 1 : u.push * (m.L.push || 1) * (go ? .5 : 1), dmg = (u.dmg + (u.ranged ? 0 : s.A.atk)) * (m.lead ? LEAD.dmg : 1) * m.L.dmg * (m.team ? FOE.dmg * foeK : 1) * (s.rage > 0 ? PACK.bite : 1) * rnd(.75, 1.25);
+      if (spear && vu.beast && !weak) { dmg *= PACK.vsSpear; if (m.brace > .6) v.held = .3; } // копья останавливают зверя
       if (spear) dmg *= weak ? SPEAR.weak : go ? SPEAR.go : v.vx * vx + v.vz * vz < -1.2 * d ? 1.7 : 1; // сам набежал на копьё — больнее
       if (vu.ranged && !u.ranged) dmg *= VS_RANGED; if (u.vsKnight && v.type === 2) dmg *= u.vsKnight; if (v.giant) { dmg *= u.vsGiant || 1; if (spear && !weak && m.brace > .6) v.held = .8; } // копья останавливают великана
-      if (!u.ranged && !vu.ranged && !v.giant && !(v.weak > .5) && v.foe && v.atk < .1 && Math.random() < (v.type === 2 || v.type === AXE ? .36 : .28)) { v.par = 1; m.defl = 1; v.pN = (v.pN || 0) + 1; m.dN = (m.dN || 0) + 1; v.cd = Math.min(v.cd, .3); const k = push * .45 * (v.boss ? .25 : v.lead ? .55 : 1); v.kx += vx / d * k; v.kz += vz / d * k; puff((m.x + v.x) / 2, hv(v.x, v.z) + 1.1, (m.z + v.z) / 2, 0xffe9a8, 4, 1.6, .06, .25); play(v.type === 2 || m.type > 1 ? 'clang' : 'fork', .05); }
+      if (!u.ranged && !vu.ranged && !v.giant && !vu.beast && !(v.weak > .5) && v.foe && v.atk < .1 && Math.random() < (v.type === 2 || v.type === AXE ? .36 : .28)) { v.par = 1; m.defl = 1; v.pN = (v.pN || 0) + 1; m.dN = (m.dN || 0) + 1; v.cd = Math.min(v.cd, .3); const k = push * .45 * (v.boss ? .25 : v.lead ? .55 : 1); v.kx += vx / d * k; v.kz += vz / d * k; puff((m.x + v.x) / 2, hv(v.x, v.z) + 1.1, (m.z + v.z) / 2, 0xffe9a8, 4, 1.6, .06, .25); play(u.beast ? 'wood' : v.type === 2 || m.type > 1 ? 'clang' : 'fork', .05); }
       else hurt(v, dmg, vx, vz, push);
     }
   }
   m.lineT -= dt; if (m.lineT <= 0) { m.lineT = .3; m.via = null; if (!fight && Math.hypot(gx - m.x, gz - m.z) > 1.5 && !clearLine(m.x, m.z, gx, gz, walkOK)) { for (let i = s.trail.length - 1; i >= 0; i--) if (clearLine(m.x, m.z, ...s.trail[i], walkOK)) { m.via = s.trail[i]; break; } if (!m.via) { const p = findPath(m.x, m.z, s.x, s.z); m.via = p[0] || null; m.lineT = .7; } } }
   if (m.via) { [gx, gz] = m.via; if (Math.hypot(gx - m.x, gz - m.z) < .5) m.lineT = 0; }
-  const dx = gx - m.x, dz = gz - m.z, d = Math.hypot(dx, dz), v = s.speed * (m.team ? FOE.speed : 1) * (m.held > 0 ? .1 : 1) * (inFord(m.x, m.z) ? .6 : 1) * (fight ? .95 : 1.28) * Math.min(1, d / .7), q = Math.min(1, dt * 9);
+  const dx = gx - m.x, dz = gz - m.z, d = Math.hypot(dx, dz), v = runs(s) * (m.held > 0 ? .1 : 1) * (inFord(m.x, m.z) ? .6 : 1) * (fight ? .95 : 1.28) * Math.min(1, d / .7), q = Math.min(1, dt * 9);
   m.vx += ((d > .06 ? dx / d * v : 0) - m.vx) * q; m.vz += ((d > .06 ? dz / d * v : 0) - m.vz) * q;
   let nx = m.x + (m.vx + m.kx) * dt, nz2 = m.z + (m.vz + m.kz) * dt; m.kx *= Math.exp(-7 * dt); m.kz *= Math.exp(-7 * dt);
   move(m, nx, nz2);
-  const sp = Math.hypot(m.vx, m.vz); m.sp = sp; m.ph += sp * dt * 3.1 / (m.giant ? 2.2 : 1);
+  const sp = Math.hypot(m.vx, m.vz); m.sp = sp; m.ph += sp * dt * 3.1 / (m.giant ? 2.2 : u.beast ? 1.05 * m.scale : 1);
   const face = f && (m.melee || fight) ? Math.atan2(f.x - m.x, f.z - m.z) : u.ranged && s.aimAt ? Math.atan2(s.aimAt.cx - m.x, s.aimAt.cz - m.z) : sp > .5 ? Math.atan2(m.vx, m.vz) : s.alarm > 0 && m.L.block ? s.from : s.h; m.h += wrap(face - m.h) * Math.min(1, dt * 9);
   if (m.type === 4) { m.load = !(s.shot > 1.3 && !s.st) && !(s.st && !(m.rel > 0)) ? 1 : 0; m.crank = s.shot > .9; }
   const wantAim = u.ranged ? (s.aimAt && !m.melee && (m.type !== 4 || s.st || s.shot < .7) ? 1 : 0) : (f ? 1 : 0); m.aim += (wantAim - m.aim) * Math.min(1, dt * 7); if (!(m.rel > 0)) m.draw *= Math.exp(-20 * dt);
@@ -891,11 +964,11 @@ function stepArrows(dt) {
     for (let k = 0; k < n && !gone && !a.on; k++) {
       const q = dt / n, ux = a.vx / v, uy = a.vy / v, uz = a.vz / v; a.x += a.vx * q; a.y += a.vy * q; a.z += a.vz * q;
       const x = a.x + ux * .6, y = a.y + uy * .6, z = a.z + uz * .6, g = hv(x, z); // наконечник
-      if (y < g + 5.2) for (const m of men) if (m.team !== a.team && Math.abs(m.x - x) < 1.3 && Math.hypot(m.x - x, m.z - z) < .42 * m.scale && y > g && y < g + 1.75 * m.scale) {
+      if (y < g + 5.2) for (const m of men) if (m.team !== a.team && Math.abs(m.x - x) < 1.3 && Math.hypot(m.x - x, m.z - z) < (UNIT[m.type].beast ? .58 : .42) * m.scale && y > g && y < g + (UNIT[m.type].beast ? 1.35 : 1.75) * m.scale) {
         if (m.L.block) { // рыцарь и секироносец ловят стрелы щитом, если они летят спереди
           m.s.alarm = 4; m.s.from = Math.atan2(-a.vx, -a.vz); if (Math.cos(wrap(m.s.from - m.h)) > .1 && Math.random() < m.L.block * a.pierce) { const [w, h] = m.type === AXE ? [.42, .8] : SHW[m.lv]; (m.shp || (m.shp = [])).push({ x: rnd(-.7, .7) * w, y: rnd(-.25, .33) * h, a: rnd(-.3, .3), b: rnd(-.3, .3), t: 0 }); if (m.shp.length > 5) m.shp.shift(); m.bump = 1; m.kx += a.vx * .06; m.kz += a.vz * .06; a.s.miss = 0; puff(x, y, z, 0xe8dcb8, 2, .8, .05, .3); play(m.lv ? 'clang' : 'wood', .06); gone = true; break; }
         }
-        (m.pins || (m.pins = [])).push({ y: clamp((y - g) / m.scale, .7, 1.35), r: m.giant ? .5 : .42, h: Math.atan2(a.vx, a.vz) - m.h, p: -Math.atan2(a.vy, Math.hypot(a.vx, a.vz)), t: 0 }); if (m.pins.length > 4) m.pins.shift();
+        (m.pins || (m.pins = [])).push({ y: UNIT[m.type].beast ? clamp((y - g) / m.scale, .6, .95) : clamp((y - g) / m.scale, .7, 1.35), r: m.giant ? .5 : UNIT[m.type].beast ? .3 : .42, h: Math.atan2(a.vx, a.vz) - m.h, p: -Math.atan2(a.vy, Math.hypot(a.vx, a.vz)), t: 0 }); if (m.pins.length > 4) m.pins.shift();
         a.s.miss = 0; hurt(m, a.dmg * (m.giant && a.bolt ? UNIT[4].vsGiant : 1) * rnd(.8, 1.2), a.vx, a.vz, a.bolt ? 5 : 2.6); gone = true; break;
       }
       if (gone) break;
@@ -940,7 +1013,7 @@ function step(dt) { // dt уже с учётом замедления
   if (view()) return stepView(dt); T += dt; for (const s of squads.slice()) if (s.men.length) stepSquad(s, dt); for (const m of men.slice()) if (m.hp > 0) stepMan(m, dt); separate(); stepArrows(dt); stepFx(dt);
   if (phase === 'rest') { restT -= dt; if (restT <= 0) nextWave(); }
   else if (phase === 'fight') {
-    fightT += dt; quiet += dt; while (queue.length && queue[0].at <= fightT && (!war || alive(1).length < (war.co ? CO.fieldSquads : WAR.fieldSquads) && men.filter(m => m.team).length < (war.co ? CO.fieldMen : WAR.fieldMen))) { const q = queue.shift(), [sx, sz] = M.spawn[q.w], side = Math.abs(sx) > 35, [x, z] = freeNear(sx + (side ? 0 : rnd(-3, 3)), sz + (side ? rnd(-3, 3) : 0)); const boss = q.t === 'boss', s = mkSquad(1, boss ? 2 : q.t, x, z, boss ? MEN : 0, boss, q.lv); if (q.t === OGRE) tell(q.lv ? 'Идёт вожак! Уводи отряды из красного круга' : 'Идёт людоед! Уводи отряды из красного круга', 4); if (side) s.h = -Math.PI / 2 * Math.sign(sx); }
+    fightT += dt; quiet += dt; while (queue.length && queue[0].at <= fightT && (!war || alive(1).length < (war.co ? CO.fieldSquads : WAR.fieldSquads) && men.filter(m => m.team).length < (war.co ? CO.fieldMen : WAR.fieldMen))) { const q = queue.shift(), [sx, sz] = M.spawn[q.w], side = Math.abs(sx) > 35, [x, z] = freeNear(sx + (side ? 0 : rnd(-3, 3)), sz + (side ? rnd(-3, 3) : 0)); const boss = q.t === 'boss', s = mkSquad(1, boss ? 2 : q.t, x, z, boss ? MEN : 0, boss, q.lv); if (q.t === OGRE) tell(q.lv ? 'Идёт вожак! Уводи отряды из красного круга' : 'Идёт людоед! Уводи отряды из красного круга', 4); else if (q.t === WHITEW) tell('Белый вожак! Убей его, и стая разбежится', 4); else if (q.t === WOLF && !queue.some(e => e.t === WHITEW) && !men.some(m => UNIT[m.type].beast && m.s !== s)) tell('Волки! Прикрой стрелков, лучше всего копьями', 4); if (side) s.h = -Math.PI / 2 * Math.sign(sx); }
     if (!queue.length && !alive(1).length) endWave(); else if (!alive(0).length || !war && !housesUp().length) finish(false);
   }
 }
@@ -953,29 +1026,27 @@ function stepFx(dt) { // павшие и пожары
 const mB = new THREE.Matrix4(), mL = new THREE.Matrix4(), mO = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(0, 0, 0, 'YXZ'), vp = new THREE.Vector3(), vs = new THREE.Vector3(), cc = new THREE.Color();
 const cmp = (m, x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) => m.compose(vp.set(x, y, z), qq.setFromEuler(ee.set(rx, ry, rz)), vs.set(sx, sy, sz));
 const put = (im, m, c) => { if (im.count >= im.instanceMatrix.count) return; if (c) im.setColorAt(im.count, c); im.setMatrixAt(im.count++, m); };
-const loc = (im, x, y, z, rx, ry, rz, s = 1, sz = s, c) => { cmp(mL, x, y, z, rx, ry, rz, s, s, sz); mH.copy(mL); mO.multiplyMatrices(mB, mL); put(im, mO, c); };
+const loc = (im, x, y, z, rx, ry, rz, s = 1, sz = s, c) => { cmp(mL, x, y, z, rx, ry, rz, s, s, sz); mO.multiplyMatrices(mB, mL); put(im, mO, c); };
 const mS = new THREE.Matrix4(), slash = a => { if (a <= 0) return 0; const t = 1 - a; return t < .25 ? -ss(0, .25, t) : t < .4 ? lerp(-1, 1, (t - .25) / .15) : 1 - ss(.5, 1, t); }; // замах мечом и удар
 const smash = a => { if (a <= 0) return 0; const t = (1 - a) * GIANT.time / GIANT.wind; return t < .9 ? -ss(0, .6, t) : t < 1 ? lerp(-1, 1, (t - .9) / .1) : 1 - ss(1.35, 2.05, t); }; // долгий замах, удар, пауза
 const thrust = a => { if (a <= 0) return 0; const t = 1 - a; return t < .27 ? -.75 * ss(0, .27, t) : t < .38 ? lerp(-.75, 1, (t - .27) / .11) : 1 - ss(.48, 1, t); }; // назад, резкий укол, возврат
-// руки орка от плеча до кисти: локоть уходит вниз и наружу. mH — где оружие, mSh — где щит (в осях тела)
-const mH = new THREE.Matrix4(), mSh = new THREE.Matrix4(), zAx = new THREE.Vector3(0, 0, 1), vA = new THREE.Vector3(), vH = new THREE.Vector3(), vE = new THREE.Vector3(), vD = new THREE.Vector3(), vN = new THREE.Vector3(), vS = new THREE.Vector3();
-const bone = (im, a, b, w) => { vD.copy(b).sub(a); const l = vD.length() || 1; mL.compose(a, qq.setFromUnitVectors(zAx, vD.multiplyScalar(1 / l)), vS.set(w, w, l)); mO.multiplyMatrices(mB, mL); put(im, mO); };
-function orcArm(s, w) { // s — сторона, кисть уже в vH
-  vA.set(s * .33 * w, 1.17, .02); vD.copy(vH).sub(vA); const l = Math.max(.05, vD.length()), k = Math.sqrt(Math.max(0, .109 - l * l / 4));
-  vN.set(s * .55, -1, -.45); vN.addScaledVector(vD, -vN.dot(vD) / (l * l)).normalize(); vE.copy(vA).lerp(vH, .5).addScaledVector(vN, k);
-  bone(R.oup, vA, vE, w); bone(R.olo, vE, vH, w); mL.makeTranslation(vH.x, vH.y, vH.z); mO.multiplyMatrices(mB, mL); put(R.ohd, mO);
+function drawWolf(m) {
+  const w = m.type === WHITEW ? 1 : 0, g = WOLVES[w].piv, W5 = R.wolf.slice(w * 5, w * 5 + 5), y = hv(m.x, m.z), k = m.scale * m.size, run = clamp((m.sp || 0) / 4.5, 0, 1), dead = m.dead !== undefined, c = cc.copy(!w && m.fz % 1 < .34 ? WDARK : WHITE); if (m.flash > 0) c.multiplyScalar(1.6);
+  const b = dead ? 0 : thrust(m.atk), how = dead ? 0 : m.guard || 0, ph = m.ph, leg = (a, d) => dead ? d : Math.sin(ph + a) * .8 * run + b * -.35 * (d > 0 ? 1 : -.6);
+  if (dead) { const t = ss(0, .38, m.dead), sink = Math.max(0, m.dead - 9) * .25; cmp(mB, m.x, y + .28 * t * k - sink, m.z, 0, m.dh, 1.5 * t, k); }
+  else { cmp(mL, m.x + .14 * k, y + .07, m.z - .08 * k, 0, m.h, 0, k * .8, 1, k * 1.6); put(R.blob, mL); const l = b * .5 * k; cmp(mB, m.x + Math.sin(m.h) * l, y + (Math.max(0, Math.sin(ph)) * .16 * run + Math.max(0, b) * .22) * k, m.z + Math.cos(m.h) * l, Math.cos(ph) * .1 * run - b * .14 - (m.rec || 0) * .18 - how * .12, m.h, 0, k, k * (1 + Math.sin(T * 2.2 + m.fz * 3) * .012), k); }
+  loc(W5[0], 0, 0, 0, 0, 0, 0, 1, 1, c); loc(W5[1], ...g.neck, dead ? .3 : lerp(Math.sin(T * 1.6 + m.fz) * .05 + run * .08 - m.aim * .1 - Math.max(0, -b) * .5 + Math.max(0, b) * .3, -.95 + Math.sin(T * 9) * .02, how), dead ? 0 : Math.sin(T * .9 + m.fz * 2) * .18 * (1 - run) * (1 - m.aim), 0, 1, 1, c); loc(W5[2], ...g.tail, dead ? -.2 : run * .7 + Math.sin(ph) * .12 * run + how * .3, dead ? 0 : Math.sin(T * 2 + m.fz) * .15, 0, 1, 1, c);
+  for (const s of [1, -1]) { loc(W5[3], s * g.front[0], g.front[1], g.front[2], leg(s * .3, .3), 0, 0, 1, 1, c); loc(W5[4], s * g.hind[0], g.hind[1], g.hind[2], leg(2.6 + s * .3, -.3), 0, 0, 1, 1, c); }
+  pinsOf(m);
 }
-function orcArms(m, dead, run) {
-  if (m.type === POACH) { vH.set(0, 0, 0).applyMatrix4(mH); orcArm(-1, 1); if (!dead && m.draw > .02) vH.set(0, 0, -.25 - m.draw * .4).applyMatrix4(mH); else vH.set(.38, .76, .08); orcArm(1, 1); return; }
-  const w = m.type === AXE ? 1.12 : 1; vH.set(0, 0, .02).applyMatrix4(mH); orcArm(1, w);
-  if (m.type === AXE) vH.set(0, 0, -.03).applyMatrix4(mSh); else vH.set(-.43, .74, .06 + (dead ? 0 : Math.sin(m.ph) * .25 * run)); orcArm(-1, w);
-}
+function pinsOf(m) { if (m.pins) for (let i = m.pins.length - 1; i >= 0; i--) { const p = m.pins[i], f = clamp((LIE + FADE - p.t) / FADE, 0, 1); if (!f) { m.pins.splice(i, 1); continue; } cmp(mL, -Math.sin(p.h) * p.r, p.y - Math.sin(p.p) * -.3, -Math.cos(p.h) * p.r, p.p, p.h, 0, m.giant ? .4 : .95); mO.multiplyMatrices(mB, mL); putArr(mO, f); } }
 function drawMan(m) {
+  if (UNIT[m.type].beast) return drawWolf(m);
   const y = hv(m.x, m.z), k = m.scale * m.size, run = clamp((m.sp || 0) / 4, 0, 1), dead = m.dead !== undefined; const tn = tint(m); let c = TEAM[tn]; if (m.flash > 0) c = cc.copy(c).lerp(WHITE, .7);
   if (dead) { const t = ss(0, .38, m.dead), sink = Math.max(0, m.dead - 9) * .2; cmp(mB, m.x, y + .22 * t * k - sink, m.z, -1.5 * t, m.dh, 0, k); }
   else { cmp(mL, m.x + .16 * k, y + .07, m.z - .1 * k, 0, 0, 0, k * 1.1, 1, k * .85); put(R.blob, mL); const bob = Math.abs(Math.sin(m.ph)) * .13 * run, br = Math.sin(T * 2.2 + m.ph * 3) * .012; const rgd = UNIT[m.type].ranged || m.giant, ln = !rgd ? thrust(m.atk) * .28 * k : 0; cmp(mB, m.x + Math.sin(m.h) * ln, y + bob, m.z + Math.cos(m.h) * ln, run * .13 + (!rgd ? thrust(m.atk) * (m.type === 3 ? .1 : .24) : m.giant ? smash(m.atk) * .3 : -.1 * m.draw) - (m.rec || 0) * .38, m.h, Math.sin(m.ph) * .07 * run, k, k * (1 + br), k); }
-  const sw = dead ? .15 : Math.sin(m.ph) * .85 * run; const orc = m.type >= OWN; if (m.giant) { loc(R.gleg, .23, .5, 0, sw * .7, .12, 0); loc(R.gleg, -.23, .5, 0, -sw * .7, -.12, 0); } else if (orc) { loc(R.osh, .14, .5, 0, sw, .1, 0); loc(R.osh, -.14, .5, 0, -sw, -.1, 0); } else { loc(R.leg, .12, .5, 0, sw, 0, 0); loc(R.leg, -.12, .5, 0, -sw, 0, 0); }
-  const lv = m.lv, gi = m.giant ? lv : orc ? m.type - OWN : m.type * 3 + lv, a = dead ? 0 : m.aim; put((m.giant ? R.gC : orc ? R.oC : R.cloth)[gi], mB, c); put((m.giant ? R.gF : orc ? R.oF : R.fix)[gi], mB);
+  const sw = dead ? .15 : Math.sin(m.ph) * .85 * run; if (m.giant) { loc(R.gleg, .23, .5, 0, sw * .7, .12, 0); loc(R.gleg, -.23, .5, 0, -sw * .7, -.12, 0); } else { loc(R.leg, .12, .5, 0, sw, 0, 0); loc(R.leg, -.12, .5, 0, -sw, 0, 0); }
+  const lv = m.lv, gi = m.giant ? lv : m.type < OWN ? m.type * 3 + lv : 10 + m.type, a = dead ? 0 : m.aim; put((m.giant ? R.gC : R.cloth)[gi], mB, c); put((m.giant ? R.gF : R.fix)[gi], mB);
   const pr = dead ? 0 : Math.sin((m.par || 0) * Math.PI), df = dead ? 0 : Math.sin((m.defl || 0) * Math.PI);
   if (m.type === 0) { const th2 = thrust(m.atk) * .62, jab = a * (1 - Math.min(1, m.atk * 3)) * Math.sin(T * 5 + m.fz) * .05; loc(R.fork[lv], .3, lerp(.92, 1.0, a), lerp(.12, .05 + th2 + jab, a), lerp(-1.3, .02 + jab * 1.4, a) - pr * .55 - df * .5, lerp(0, -.1, a) + pr * .75 - df * .6, pr * .5); }
   else if (m.type === RAID) { const w = slash(m.atk); loc(m.fz % 1 < .55 ? R.club : R.cleav, .33, lerp(.86, 1.02 + Math.max(0, -w) * .35, a), lerp(.12, .16 + Math.max(0, w) * .3, a), lerp(-.5, -.95 + Math.sin(T * 5 + m.fz) * .09, a) + w * 1.4 - df * .6, lerp(.1, -.1, a) - w * .45, 0); }
@@ -985,7 +1056,7 @@ function drawMan(m) {
   }
   else if (m.type === AXE) {
     const w = slash(m.atk), g = dead ? 0 : Math.max(a, m.guard || 0); loc(R.axe, lerp(.42, .38, a), lerp(.86, 1.04 + Math.max(0, -w) * .35, a), lerp(.08, .16 + Math.max(0, w) * .35, a), lerp(-1.25, -.85, a) + w * 1.45 - df * .6, lerp(.1, -.12, a) - w * .4, 0);
-    cmp(mL, lerp(-.44, -.2, g), lerp(.92, 1.0, g) + pr * .12, lerp(.2, .46, g) + pr * .16 - (m.bump || 0) * .1, 0, lerp(-.8, -.12, g), 0, 1); mSh.copy(mL); mO.multiplyMatrices(mB, mL); put(R.rshF, mO); put(R.rshC, mO, c);
+    cmp(mL, lerp(-.44, -.2, g), lerp(.92, 1.0, g) + pr * .12, lerp(.2, .46, g) + pr * .16 - (m.bump || 0) * .1, 0, lerp(-.8, -.12, g), 0, 1); mO.multiplyMatrices(mB, mL); put(R.rshF, mO); put(R.rshC, mO, c);
     if (m.shp) for (const p of m.shp) { const f = clamp((LIE + FADE - p.t) / FADE, 0, 1); cmp(mL, p.x, p.y, .5, p.a, Math.PI + p.b, 0, .95); mS.multiplyMatrices(mO, mL); putArr(mS, f); }
   } else if (m.type === 2) { // меч рубит сверху, щит прикрывает спереди
     const w = slash(m.atk), g = dead ? 0 : Math.max(a, m.guard || 0), sv = Math.sin(T * 3 + m.fz) * .06 * a;
@@ -999,8 +1070,8 @@ function drawMan(m) {
     const cr = dead || a > .5 || !m.s.aimAt && !m.crank ? 0 : Math.sin(T * 7 + m.fz) * .05, kick = Math.max(0, (m.kick || 0)); const px = lerp(.08, .07, a), py = lerp(.86, 1.27, a) + cr, pz = lerp(.3, .36, a) - kick * .16, rx = lerp(.95, -.04, a) - kick * .25;
     loc(R.xbow[lv], px, py, pz, rx, 0, 0); if (m.load && !dead) { cmp(mL, 0, .08, .3, 0, 0, 0, 1.1, 1.1, .62); mO.multiply(mL); putArr(mO); }
   } else { const d = m.draw, bs = BOWS[lv], px = -.34 * (1 - a) - .05 * a, py = lerp(.8, 1.18, a), pz = lerp(.12, .5, a), rx = lerp(.9, -.42, a); loc(m.type === POACH ? R.pbow : R.bow[lv], px, py, pz, rx, 0, 0, bs); cmp(mL, px, py, pz, rx, 0, 0, 1); mO.multiplyMatrices(mB, mL); cmp(mL, 0, 0, -.29 * bs, 0, 0, 0, 1, bs, .03 + d * .42); mO.multiply(mL); put(R.str, mO); if (d > .05 && R.arr.count < 519) { cmp(mL, px, py, pz, rx, 0, 0, 1); mO.multiplyMatrices(mB, mL); cmp(mL, 0, 0, .22 - d * .42, 0, 0, 0, 1); mO.multiply(mL); putArr(mO); } }
-  if (orc) { if (!m.giant) orcArms(m, dead, run); } else if (m.lead ? lv > 0 : m.type === 1 && lv > 1) if (m.type !== 4 || lv < 2) put(R.cape, mB, TEAMF[tn]);
-  if (m.pins) for (let i = m.pins.length - 1; i >= 0; i--) { const p = m.pins[i], f = clamp((LIE + FADE - p.t) / FADE, 0, 1); if (!f) { m.pins.splice(i, 1); continue; } cmp(mL, -Math.sin(p.h) * p.r, p.y - Math.sin(p.p) * -.3, -Math.cos(p.h) * p.r, p.p, p.h, 0, m.giant ? .4 : .95); mO.multiplyMatrices(mB, mL); putArr(mO, f); }
+  if (m.lead ? lv > 0 : m.type === 1 && lv > 1) if (m.type !== 4 || lv < 2) put(R.cape, mB, TEAMF[tn]);
+  pinsOf(m);
   if (m.lead && !dead && !m.giant) { cmp(mL, -.18, .55, -.26, -.1, -m.h + yaw * -1 + .25, 0, lv > 1 ? 1.3 : 1); mO.multiplyMatrices(mB, mL); put(R.pole, mO); put(R.bann, mO, TEAMF[tn]); }
   if (sel === m.s && !dead) { cmp(mL, m.x, y + .12, m.z, 0, 0, 0, k * 1.15); put(R.ring, mL); }
 }
@@ -1028,7 +1099,7 @@ let W = 1, H = 1, yaw = 0, dist = 100, tx = 0, tz = 2; const PITCH = .9;
 function resize() { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); if (phase === 'gallery') placeCam(); if (phase === 'map') mapSize(); }
 addEventListener('resize', () => resize()); resize(); dist = W < H ? 128 : 88;
 function placeCam() {
-  if (phase === 'gallery') { const [x, z] = spot, y = hv(x, z), d = W < H ? clamp(6.6 / (.536 * W / H), 13, 30) : 13, p = .38; camera.position.set(x, y + 1 + Math.sin(p) * d, z + Math.cos(p) * d); camera.lookAt(x, y + (W < H ? 1.5 : .3), z); camera.updateMatrixWorld(); return; }
+  if (phase === 'gallery') { const [x, z] = spot, y = hv(x, z), d = W < H ? clamp(6.6 / (.536 * W / H), 13, 30) : 13, p = .38; camera.position.set(x, y + 1 + Math.sin(p) * d, z + Math.cos(p) * d); camera.lookAt(x, y + (W < H ? galT >= OWN ? .5 : 1.5 : .3), z); camera.updateMatrixWorld(); return; }
   tx = clamp(tx, B.x0 + 6, B.x1 - 6); tz = clamp(tz, B.z0 + 8, B.z1 - 8); const c = Math.cos(PITCH) * dist; camera.position.set(tx + Math.sin(yaw) * c, Math.sin(PITCH) * dist, tz + Math.cos(yaw) * c); camera.lookAt(tx, 0, tz); camera.updateMatrixWorld(); }
 const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
 function pickGround(px, py) { ray.setFromCamera(v2.set(px / W * 2 - 1, 1 - py / H * 2), camera); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -.01) return null; let t = (12 - o.y) / d.y; for (let i = 0; i < 190; i++, t += .2) { const x = o.x + d.x * t, z = o.z + d.z * t; if (o.y + d.y * t <= hv(x, z)) return [x, z]; } return null; }
@@ -1071,11 +1142,13 @@ const ICON = [
   '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 36 27 13" stroke="#8a5a30" stroke-width="3" stroke-linecap="round"/><path d="M35 4 32 17l-5-4-5-4z" fill="#59636b" stroke="#59636b" stroke-width="1.500" stroke-linejoin="round"/><path d="m13 12 3 3M8 18l3 3M20 27l3 3" stroke="#3f73a8" stroke-width="3" stroke-linecap="round"/></svg>',
   '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 38V8" stroke="#8a5a30" stroke-width="5" stroke-linecap="round"/><path d="M4 20Q8 9 20 9t16 11" fill="none" stroke="#59636b" stroke-width="3.500" stroke-linecap="round"/><path d="m4 20 16 5 16-5" fill="none" stroke="#2e3327" stroke-width="1.500"/><path d="M20 24V3m-3 4 3-4 3 4" fill="none" stroke="#2e3327" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'];
 const FI = d => `<svg viewBox="0 0 40 40" aria-hidden="true">${d}</svg>`;
+const WHEAD = (c, d, e) => FI(`<path d="m7 3 7 7h12l7-7 1 14 4 7-6 1-6 8-6 5-6-5-6-8-6-1 4-7z" fill="${c}" stroke="${d}" stroke-width="1.800" stroke-linejoin="round"/><path d="m11 17 7 4m11-4-7 4" stroke="#23282c" stroke-width="4.500" stroke-linecap="round"/><path d="m13 18.500 3 1.700m11-1.700-3 1.700" stroke="${e}" stroke-width="2.200" stroke-linecap="round"/><path d="M16 28h8l-4 4z" fill="#23282c"/><path d="m14 33 2-5m10 5-2-5" stroke="#f6eed6" stroke-width="2.500" stroke-linecap="round"/>`);
 ICON.push(
   FI('<path d="M7 34 19 20" stroke="#6b4a30" stroke-width="4" stroke-linecap="round"/><path d="M17 17 28 5q7 0 7 7L23 23q-5-1-6-6z" fill="#8f6a45" stroke="#4d392b" stroke-width="1.500"/><path d="m21 11-4-4m12 14 4 4m-1-14 6-3M25 7l1-5" stroke="#59636b" stroke-width="2.500" stroke-linecap="round"/>'),
   FI('<path d="m8 5 7 6h10l7-6 1 13-7 12-6 6-6-6-7-12z" fill="#8d9294" stroke="#4a4f52" stroke-width="1.500" stroke-linejoin="round"/><path d="m11 18 6 2m12-2-6 2" stroke="#2e3327" stroke-width="3" stroke-linecap="round"/><path d="m17 31 3 3 3-3z" fill="#2e3327"/>'),
   FI('<circle cx="16" cy="22" r="13" fill="#9a7148" stroke="#59636b" stroke-width="3"/><path d="M16 10v24M4 22h24" stroke="#b0392f" stroke-width="3.500"/><circle cx="16" cy="22" r="4" fill="#c3cbd0"/><path d="M33 37V8" stroke="#5d4029" stroke-width="3"/><path d="M33 6q-9-3-11 5 5 2 11 7z" fill="#aab4bb" stroke="#59636b"/>'),
-  FI('<path d="M7 17q0-13 13-13t13 13q3 17-13 19Q4 34 7 17z" fill="#6fa35a" stroke="#2f5237" stroke-width="1.500"/><path d="M4 15l5 6m27-6-5 6" stroke="#4f8a4d" stroke-width="5" stroke-linecap="round"/><path d="m10 15 7 3m13-3-7 3" stroke="#22392a" stroke-width="3" stroke-linecap="round"/><circle cx="14.500" cy="20" r="2" fill="#f6d23c"/><circle cx="25.500" cy="20" r="2" fill="#f6d23c"/><path d="M12 28h16" stroke="#4a1f18" stroke-width="3"/><path d="m14 28 2-6 2 6m4 0 2-6 2 6" fill="#f6eed6"/>'));
+  FI('<path d="M7 17q0-13 13-13t13 13q3 17-13 19Q4 34 7 17z" fill="#6fa35a" stroke="#2f5237" stroke-width="1.500"/><path d="M4 15l5 6m27-6-5 6" stroke="#4f8a4d" stroke-width="5" stroke-linecap="round"/><path d="m10 15 7 3m13-3-7 3" stroke="#22392a" stroke-width="3" stroke-linecap="round"/><circle cx="14.500" cy="20" r="2" fill="#f6d23c"/><circle cx="25.500" cy="20" r="2" fill="#f6d23c"/><path d="M12 28h16" stroke="#4a1f18" stroke-width="3"/><path d="m14 28 2-6 2 6m4 0 2-6 2 6" fill="#f6eed6"/>'),
+  WHEAD('#7d8489', '#3f464c', '#f0b32a'), WHEAD('#f2f5f7', '#7f91a3', '#2f9fe0'));
 const AIC = { // картинки артефактов
   fork: ICON[0], bow: ICON[1], sword: FI('<path d="M20 3l4 5v18h-8V8z" fill="#c3cbd0" stroke="#59636b" stroke-width="1.500"/><path d="M10 27h20M20 28v8" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="37" r="2.500" fill="#e0a52e"/>'), spear: ICON[3], xbow: ICON[4],
   helm: FI('<path d="M6 25Q5 6 20 6t14 19v5H6z" fill="#aab4bb" stroke="#59636b" stroke-width="2"/><path d="M4 26h32" stroke="#59636b" stroke-width="4" stroke-linecap="round"/><path d="M20 6v28" stroke="#59636b" stroke-width="4"/>'),
@@ -1090,6 +1163,7 @@ const SWAP = FI('<path d="M2 19 14 8l12 11h-3v15H5V19z" fill="#f3e3c0" stroke="#
 const TENT = FI('<path d="M20 6 2 36h36z" fill="#5f8fbd" stroke="#24507c" stroke-width="2" stroke-linejoin="round"/><path d="M20 14 12 36h16z" fill="#f3e3c0"/><path d="M20 8V1" stroke="#6f5238" stroke-width="2.500"/><path d="M13 37 28 19m-1 18L12 19" stroke="#4a4f52" stroke-width="3.500" stroke-linecap="round"/><path d="m12 30 6 5m10-5-6 5" stroke="#c08a22" stroke-width="3" stroke-linecap="round"/>');
 const KEY = FI('<circle cx="12" cy="20" r="8" fill="none" stroke="#c08a22" stroke-width="5"/><path d="M20 20h17m-5 0v8m-6-8v6" stroke="#c08a22" stroke-width="5" stroke-linecap="round"/>'), BACK = FI('<path d="M24 7 11 20l13 13" fill="none" stroke="#6b6a55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'), FLAG = FI('<path d="M9 38V4" stroke="#6f5238" stroke-width="4" stroke-linecap="round"/><path d="M11 5h26l-7 8 7 8H11z" fill="#a050c0" stroke="#fff" stroke-width="2"/>');
 const PAWN = FI('<path d="M20 26V2" stroke="#6f5238" stroke-width="2.500"/><path d="M21 2h15l-4 5 4 5H21z" fill="#3f73a8" stroke="#24507c"/><path d="M10 37q0-5 5-6 1-4 1-7h8q0 3 1 7 5 1 5 6z" fill="#f6f1e1" stroke="#3a4a5c" stroke-width="2"/><circle cx="20" cy="19" r="6.500" fill="#f6f1e1" stroke="#3a4a5c" stroke-width="2"/>');
+const FANG = FI('<circle cx="20" cy="20" r="19" fill="#3f73a8"/><path d="m10 6 6 6h8l6-6 1 11 3 6-5 2-9 9-9-9-5-2 3-6z" fill="#fff"/><path d="m13 18 5 3m9-3-5 3" stroke="#24507c" stroke-width="3" stroke-linecap="round"/><path d="M17 27h6l-3 3z" fill="#24507c"/>');
 const UICON = '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#3f73a8"><circle cx="20" cy="11" r="6"/><path d="M9 35q0-16 11-16t11 16z"/></g><g fill="#6b97c2"><circle cx="7" cy="17" r="4"/><circle cx="33" cy="17" r="4"/><path d="M1 34q0-11 6-11 3 0 4 3-3 4-3 8zM39 34q0-11-6-11-3 0-4 3 3 4 3 8z"/></g></svg>';
 // ───────── Бойцы и уровни: смотр и пробный бой ─────────
 let galT = 0, galLv = UNIT.map(() => 0), spot = [0, 0];
@@ -1100,22 +1174,22 @@ function gallery() {
 function showType(t) {
   galT = t; show = []; const foes = t >= OWN; $('#gP').textContent = foes ? 'Эти враги бывают только у противника' : 'Нажми на уровень и проверь его в бою'; $('#gL').className = foes ? 'f' : '';
   if (foes) {
-    [[RAID, -1.75, 0], [POACH, -.35, .35], [AXE, 1.25, .1], [OGRE, .3, -4.4]].forEach(([y, x, z], i) => show.push({ s: { men: [] }, type: y, lv: 0, L: LV[y][0], team: 1, x: spot[0] + x, z: spot[1] + z, h: 0, lead: false, giant: UNIT[y].giant, rad: 0, scale: UNIT[y].giant ? GIANT.size * .8 : 1.15 * (UNIT[y].size || 1), size: 1, ph: 0, fz: i * 1.3, atk: 0, aim: 0, draw: 0, sp: 0, clk: i * 1.1 }));
+    [[RAID, -1.75, 0], [POACH, -.35, .35], [AXE, 1.25, .1], [OGRE, .3, -4.4], [WOLF, -1.95, -2.4], [WHITEW, 2.15, -2.9]].forEach(([y, x, z], i) => show.push({ s: { men: [] }, type: y, lv: 0, L: LV[y][0], team: 1, x: spot[0] + x, z: spot[1] + z, h: 0, lead: false, giant: UNIT[y].giant, rad: 0, scale: UNIT[y].giant ? GIANT.size * .8 : 1.15 * (UNIT[y].size || 1), size: 1, ph: 0, fz: i * 1.3, atk: 0, aim: 0, draw: 0, sp: 0, clk: i * 1.1 }));
     [...$('#gT').children].forEach((b, i) => b.setAttribute('aria-pressed', i === OWN)); $('#gL').innerHTML = UNIT.slice(OWN).map((u, i) => `<div>${ICON[OWN + i]}<b>${u.one}</b><small>${u.hint}</small></div>`).join(''); placeCam(); return;
   }
   for (let lv = 0; lv < 3; lv++) for (const lead of [false, true]) { const x = spot[0] + (lv - 1) * 1.75 + (lead ? .42 : -.12), z = spot[1] - (lead ? 1.5 : 0); show.push({ s: { men: [] }, type: t, lv, L: LV[t][lv], team: 0, x, z, h: 0, lead, scale: lead ? LEAD.size : 1, size: 1, ph: 0, fz: lv * 2, atk: 0, aim: 0, draw: 0, sp: 0, clk: lv * .5 + (lead ? 1.2 : 0) }); }
   [...$('#gT').children].forEach((b, i) => b.setAttribute('aria-pressed', i === t)); $('#gL').innerHTML = LV[t].map((l, i) => `<button aria-pressed="${galLv[t] === i}"><b>${ROMAN[i]}</b><small>${l.t}</small></button>`).join(''); [...$('#gL').children].forEach((b, i) => b.onclick = () => { galLv[t] = i; play('pick'); showType(t); }); placeCam();
 }
-function stepShow(dt) { T += dt; for (const m of show) { m.clk += dt; const c = m.clk % 4.2, on = c > 1.6; m.h = Math.sin(m.clk * .7) * .75; m.aim += ((on ? 1 : 0) - m.aim) * Math.min(1, dt * 6); m.atk = Math.max(0, m.atk - dt / (m.giant ? GIANT.time : .62)); if (m.type === 3) { m.brace = m.aim; m.weak = 0; } if (m.type === 4) { m.kick = Math.max(0, (m.kick || 0) - dt * 4); if (c - dt <= 3.4 && c > 3.4) m.kick = 1; m.load = c > 1 && c < 3.4; m.crank = c < 1; } else if (UNIT[m.type].ranged) m.draw = on && c < 3.6 ? clamp((c - 1.9) / .9, 0, 1) : 0; else if (on && c - dt <= 2.4 && c > 2.4) m.atk = 1; } }
+function stepShow(dt) { T += dt; for (const m of show) { m.clk += dt; const c = m.clk % 4.2, on = c > 1.6; m.h = Math.sin(m.clk * .7) * .75; m.aim += ((on ? 1 : 0) - m.aim) * Math.min(1, dt * 6); m.atk = Math.max(0, m.atk - dt / (m.giant ? GIANT.time : .62)); if (m.type === 3) { m.brace = m.aim; m.weak = 0; } if (m.type === WHITEW) m.guard = clamp(Math.min(c - 2.9, 4.2 - c) * 4, 0, 1); if (m.type === 4) { m.kick = Math.max(0, (m.kick || 0) - dt * 4); if (c - dt <= 3.4 && c > 3.4) m.kick = 1; m.load = c > 1 && c < 3.4; m.crank = c < 1; } else if (UNIT[m.type].ranged) m.draw = on && c < 3.6 ? clamp((c - 1.9) / .9, 0, 1) : 0; else if (on && c - dt <= 2.4 && c > 2.4) m.atk = 1; } }
 $('#gT').innerHTML = [...UNIT.slice(0, OWN), { name: 'Враги' }].map((u, i) => `<button>${ICON[i]}<span>${u.name}</span></button>`).join(''); [...$('#gT').children].forEach((b, i) => b.onclick = () => { audioOn(); play('pick'); showType(i); });
 const tryOut = k => () => { audioOn(); trial = k; mi = MAPS.length - 1; up = { men: 0 }; lvl = [...galLv]; roster = [0, 1, 2, 3, 4]; show = []; start(); };
 $('#gal .go').onclick = tryOut(true); $('#gal .go2').onclick = tryOut('b');
 function toMenu() { leaveNet(); pzD = null; wHint = null; $('#net').hidden = $('#hlp').hidden = true; trial = false; war = null; march = null; show = []; phase = 'menu'; paused = false; select(null); for (const q of ['#gal', '#end', '#pause', '#pick', '#hud', '#war', '#sqd']) $(q).hidden = true; $('#ptrs').innerHTML = ''; $('#msg').classList.add('off'); idle(); $('#menu').hidden = false; }
 $('#gal .bk').onclick = $('#pm').onclick = $('#endM').onclick = toMenu; $('#units').onclick = () => { audioOn(); gallery(); };
-// полоска здоровья над людоедом
+// полоска здоровья над людоедом и белым вожаком
 function bossBar() {
-  const P = $('#bars'), g = phase === 'fight' ? men.filter(m => m.giant) : []; while (P.children.length < g.length) { const e = document.createElement('div'); e.innerHTML = '<i></i>'; P.append(e); }
-  [...P.children].forEach((e, i) => { const m = g[i]; e.hidden = !m; if (!m) return; const [x, y] = proj(m.x, hv(m.x, m.z) + 6.2, m.z); e.style.transform = `translate(${x}px,${y}px)`; e.firstChild.style.width = Math.max(3, m.hp / m.hp0 * 100) + '%'; });
+  const P = $('#bars'), g = phase === 'fight' ? men.filter(m => m.giant || m.type === WHITEW) : []; while (P.children.length < g.length) { const e = document.createElement('div'); e.innerHTML = '<i></i>'; P.append(e); }
+  [...P.children].forEach((e, i) => { const m = g[i]; e.hidden = !m; if (!m) return; const [x, y] = proj(m.x, hv(m.x, m.z) + (m.giant ? 6.2 : 3.6), m.z); e.style.transform = `translate(${x}px,${y}px)`; e.firstChild.style.width = Math.max(3, m.hp / m.hp0 * 100) + '%'; });
 }
 
 // ───────── Бесконечная война: карта, награды, артефакты ─────────
@@ -1128,7 +1202,7 @@ const PRIZE = { coin: ['Монеты', COIN], skill: ['Очко навыков',
 // состав волны: набираем отряды, пока хватает бюджета
 function genWave(n, fac, elite, part = 1, calm = false) {
   let b = WAR.budget(n, elite) * part * (war && war.co ? CO.enemies : 1); const w = [], giants = 1 + Math.floor(n / 8) + (war && war.co && n > 7 ? 1 : 0), add = (t, c, lv = 0) => { w.push([t, lv]); b -= c; };
-  if (fac === 'b') { add(RAID, 1); if (!calm && n >= 4 && Math.random() < (elite ? .75 : .4)) for (let i = 0; i < giants && b >= 2.4; i++) add(OGRE, 3.2); while (b >= .6) { const q = Math.random(); if (n > 1 && b >= 1.1 && q < .3) add(AXE, 1.5); else if (q < .58) add(POACH, .9); else add(RAID, 1); } }
+  if (fac === 'b') { const q0 = n > 1 ? Math.random() : 1, white = !calm && n > 2 && q0 < WAR.white * (elite ? 1.6 : 1); if (white) { add(WOLF, 1); add(WHITEW, 1.6); if (b >= 1.6) add(WOLF, 1); } else { add(RAID, 1); if (q0 < WAR.white + WAR.wolves) for (let i = 0; i < 1 + (n > 7) && b >= 1; i++) add(WOLF, 1); } if (!white && !calm && n >= 4 && Math.random() < (elite ? .75 : .4)) for (let i = 0; i < giants && b >= 2.4; i++) add(OGRE, 3.2); while (b >= .6) { const q = Math.random(); if (n > 1 && b >= 1.1 && q < .3) add(AXE, 1.5); else if (q < .58) add(POACH, .9); else add(RAID, 1); } }
   else { const lv = () => clamp(Math.floor((n - 2) / 5 + Math.random() * .8), 0, 2), C = [1, 1, 1.5, 1.2, 1.3]; add(0, 1, lv()); while (b >= .6) { const t = pickOf(n > 2 ? [0, 0, 1, 2, 3, 4] : [0, 1]), l = lv(); add(t, C[t] * (1 + l * .4), l); } }
   return w.sort((x, y) => (x[0] === OGRE) - (y[0] === OGRE));
 }
@@ -1261,12 +1335,12 @@ function drawMap() {
   const rec = record(), ways = exits(war.rows[war.row][war.col]);
   $('#wH').innerHTML = `<button class="ic" aria-label="В меню"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M13 4 6 11l7 7" fill="none" stroke="#2e3327" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="chip">Волна ${war.won + 1}${rec ? `<small>рекорд ${rec}</small>` : ''}</div><span class="sp"></span><div class="chip" aria-label="Монеты">${COIN}${war.coins}</div><div class="chip" aria-label="Очки навыков">${STAR}${ptsOf(me())}</div>`; $('#wH').firstChild.onclick = toMenu;
   for (const o of W3.nodes.values()) { const q = war.rows[o.n] && war.rows[o.n][o.c], ok = o.n === war.row + 1 && ways.includes(o.c); o.ring.visible = ok; if (o.n <= war.row || !q) { if (o.el) { o.el.remove(); o.el = null; } continue; }
-    if (!o.el) { o.el = document.createElement('button'); o.el.innerHTML = `${PRIZE[q.k][1]}${q.w && q.w.some(e => e[0] === OGRE) ? SKULL.replace('<svg', '<svg class="sk"') : ''}`; $('#wB').append(o.el); } const fr = o.el.querySelector('.fr'), want = ok && wHint === o.c; if (want && !fr) o.el.insertAdjacentHTML('beforeend', FLAG.replace('<svg', '<svg class="fr"')); else if (!want && fr) fr.remove();
+    if (!o.el) { o.el = document.createElement('button'); o.el.innerHTML = `${PRIZE[q.k][1]}${q.w && q.w.some(e => e[0] === OGRE) ? SKULL.replace('<svg', '<svg class="sk"') : hasWhite(q) ? FANG.replace('<svg', '<svg class="sk"') : ''}`; $('#wB').append(o.el); } const fr = o.el.querySelector('.fr'), want = ok && wHint === o.c; if (want && !fr) o.el.insertAdjacentHTML('beforeend', FLAG.replace('<svg', '<svg class="fr"')); else if (!want && fr) fr.remove();
     o.el.className = `pn ${ok ? 'can' : ''} ${ok && wSel === o.c ? 'sel' : ''} ${q.k === 'boss' ? 'boss' : ''}`; o.el.disabled = !ok; o.el.dataset.c = o.c; o.el.setAttribute('aria-label', `${PLACE[q.map]}, ${PRIZE[q.k][0]}`); o.el.onclick = () => { if (march) return; audioOn(); play('pick'); wSel = o.c; if (net && (net.on || view())) net.msg({ t: view() ? 'hint' : 'sel', c: wSel }); drawMap(); }; }
   const I = $('#wI'), q = wSel === null ? null : war.rows[war.row + 1][wSel]; I.className = !q ? 'x' : view() ? 'v' : '';
   if (!q) I.innerHTML = wHint !== null ? `<p>${view() ? 'Друг выбирает отмеченное флагом место.' : 'Друг хочет туда, где фиолетовый флаг.'} Нажми на место, чтобы посмотреть.</p>` : `<p>${war.row ? view() ? 'Дорогу выбирает хозяин комнаты. Нажми на место, и друг увидит, куда ты хочешь.' : 'Куда идём дальше? Нажми на место, к которому ведёт дорога.' : view() ? 'Дорогу выбирает хозяин комнаты. Нажми на место, и друг увидит, куда ты хочешь.' : 'Нажми на место впереди. Над ним видно награду, а вернуться назад нельзя.'}</p>`;
   if (!q && inCamp()) { const pal = war.co && net && net.host && net.on && war.army.some(a => own(a) === 1 && !a.dead && canUp(a)); I.className = ''; I.innerHTML = `<p class="t">Войско в лагере</p><p>${wHint !== null ? view() ? 'Друг выбирает место с флагом.' : 'Друг хочет туда, где фиолетовый флаг.' : pal ? 'Друг ещё может потратить очки.' : 'Прокачай отряды, потом выбирай дорогу.'}</p><button>Прокачка</button>`; I.querySelector('button').onclick = () => { audioOn(); play('pick'); squadCard(-1); }; }
-  if (q) { const cnt = {}, boss = q.k === 'boss', all = (q.ws || [q.w]).flat(); all.forEach(([t]) => cnt[t] = (cnt[t] || 0) + 1); I.innerHTML = `<p class="t">${PRIZE[q.k][0]}${q.k === 'coin' ? ` +${WAR.coins}` : ''}</p><p>${boss ? `${q.ws.length} ${plural(q.ws.length, 'волна', 'волны', 'волн')} подряд. Награда: артефакт, очко навыков и монеты` : `${PLACE[q.map]}. ${q.fac === 'b' ? 'Орки' : 'Чужое войско'}${q.k === 'art' ? ', их больше обычного' : ''}${q.k === 'train' ? ', их меньше обычного. После победы можно потратить очки навыков' : ''}`}</p><div class="e">${Object.keys(cnt).map(t => `<span title="${UNIT[t].name}">${ICON[t]}×${cnt[t]}</span>`).join('')}</div>${view() ? `<p class="fw">${wHint === wSel ? 'Друг выбрал это же место' : 'Друг видит, что ты хочешь сюда'}</p>` : `<button>В путь</button>${wHint !== null ? `<p class="fw">${wHint === wSel ? 'Друг тоже хочет сюда' : 'Друг хочет в другое место'}</p>` : ''}`}`; const gb = I.querySelector('button'); if (gb) gb.onclick = () => { audioOn(); warGo(wSel); }; }
+  if (q) { const cnt = {}, boss = q.k === 'boss', all = (q.ws || [q.w]).flat(); all.forEach(([t]) => cnt[t] = (cnt[t] || 0) + 1); I.innerHTML = `<p class="t">${PRIZE[q.k][0]}${q.k === 'coin' ? ` +${WAR.coins}` : ''}</p><p>${boss ? `${q.ws.length} ${plural(q.ws.length, 'волна', 'волны', 'волн')} подряд. Награда: артефакт, очко навыков и монеты` : `${PLACE[q.map]}. ${q.fac === 'b' ? hasWhite(q) ? `Белый вожак со стаей, за победу +${WAR.fang} ${plural(WAR.fang, 'монета', 'монеты', 'монет')}. С ними разбойники` : cnt[WOLF] ? 'Разбойники и волки' : 'Разбойники' : 'Чужое войско'}${q.k === 'art' ? ', их больше обычного' : ''}${q.k === 'train' ? ', их меньше обычного. После победы можно потратить очки навыков' : ''}`}</p><div class="e">${Object.keys(cnt).map(t => `<span title="${UNIT[t].name}">${ICON[t]}×${cnt[t]}</span>`).join('')}</div>${view() ? `<p class="fw">${wHint === wSel ? 'Друг выбрал это же место' : 'Друг видит, что ты хочешь сюда'}</p>` : `<button>В путь</button>${wHint !== null ? `<p class="fw">${wHint === wSel ? 'Друг тоже хочет сюда' : 'Друг хочет в другое место'}</p>` : ''}`}`; const gb = I.querySelector('button'); if (gb) gb.onclick = () => { audioOn(); warGo(wSel); }; }
   const A = $('#wA'); const idx = war.army.map((a, i) => i).sort((x, y) => (own(war.army[x]) !== me()) - (own(war.army[y]) !== me()) || x - y); A.innerHTML = idx.map(i => war.army[i]).map(a => `<button class="${a.dead ? 'dead' : mineA(a) && (canUp(a) || canWear(a)) ? 'up' : ''} ${war.co && own(a) !== me() ? 'al' : ''}" aria-label="${UNIT[a.t].name}${a.dead ? ', погиб' : ''}">${a.dead ? '' : `<b>${ROMAN[lvOf(own(a))[a.t]]}</b>`}${ICON[a.t]}${a.dead ? '<small>Погиб</small>' : ''}<span class="sl">${slots(a)}</span></button>`).join(''); [...A.children].forEach((b, i) => b.onclick = () => { audioOn(); play('pick'); squadCard(idx[i]); });
 }
 const slots = a => Array.from({ length: SLOTS }, (_, i) => `<i>${a.arts[i] ? AIC[a.arts[i]] : ''}</i>`).join('');
@@ -1310,8 +1384,9 @@ function warGo(c, far) { if (view() && !far) return; // пошли по доро
   const w = war, go = () => { if (war !== w || view()) return; w.row++; w.col = c; w.cell = q; w.fight = fightOf(w, q); lvl = [...w.lvl]; up = { men: 0 }; start(); };
   $('#sqd').hidden = true; $('#wI').className = 'x'; $('#wI').innerHTML = `<p>${PLACE[q.map]}. Войско в пути…</p>`; mapMarch(c, go);
 }
+const hasWhite = q => !!q.w && q.w.some(e => e[0] === WHITEW);
 function warWin() {
-  phase = 'over'; select(null); play('win', 1); tell(war.cell.k === 'boss' ? 'Вожак разбит!' : 'Волна отбита!', 3); const w = war, q = w.cell, mul = w.co ? CO.coins : 1, all = housesUp().length === HOUSES.length; let pay = WAR.pay + (all ? WAR.clean : 0) + (q.k === 'coin' || q.k === 'boss' ? WAR.coins : 0); w.kills += stats.kills; w.won += w.fight.length;
+  phase = 'over'; select(null); play('win', 1); tell(war.cell.k === 'boss' ? 'Вожак разбит!' : 'Волна отбита!', 3); const w = war, q = w.cell, mul = w.co ? CO.coins : 1, all = housesUp().length === HOUSES.length; let pay = WAR.pay + (all ? WAR.clean : 0) + (q.k === 'coin' || q.k === 'boss' ? WAR.coins : 0) + (hasWhite(q) ? WAR.fang : 0); w.kills += stats.kills; w.won += w.fight.length;
   const k = q.k === 'squad' && w.army.length >= WAR.maxArmy ? 'coin' : q.k; if (k !== q.k) pay += WAR.coins; pay = Math.round(pay * mul);
   w.coins += pay; if (k === 'skill' || k === 'boss') { w.pts++; if (w.co) w.p2++; }
   const dead = w.army.filter(a => a.dead).length, t = k === 'boss' ? 'Вожак разбит' : `Волна ${w.won} отбита`, p = `+${pay} ${plural(pay, 'монета', 'монеты', 'монет')}${k === 'boss' ? w.co ? ' и по очку навыков' : ' и очко навыков' : ''}${all ? ', все дома целы' : ''}.${dead ? ` Погибших отрядов: ${dead}, их можно выкупить.` : ''}`;
@@ -1471,7 +1546,7 @@ function cleanWar(w) {
   for (const n in w.rows || {}) if (+n >= 0) rows[+n] = Array.from({ length: 5 }, (_, c) => cleanCell(w.rows[n][c]));
   return { v: 1, co: 1, won: int(w.won, 0, 1e5), row: int(w.row, 0, 1e5), col: int(w.col, 0, 4, 2), sd: int(w.sd, 0, 1e7), rows, army: w.army.slice(0, 12).map(a => ({ t: int(a.t, 0, 4), arts: arts(a.arts).slice(0, SLOTS), dead: !!a.dead, o: a.o ? 1 : 0 })), bag: arts(w.bag).slice(0, 99), coins: int(w.coins, 0, 1e6), pts: int(w.pts, 0, 1e5), p2: int(w.p2, 0, 1e5), lvl: lv(w.lvl), lvl2: lv(w.lvl2), kills: int(w.kills, 0, 1e7), lastSq: 0, cell: cleanCell(w.cell), fight: null };
 }
-function fightOf(w, q) { const ways = Object.keys(MAPS_ALL[q.map].spawn), nw = Math.min(ways.length, 1 + Math.floor(w.row / 2)); return (q.ws || [q.w || []]).map(l => l.map(([t, lv], i) => [ways[i % nw], t, lv])); }
+function fightOf(w, q) { const ways = Object.keys(MAPS_ALL[q.map].spawn), nw = Math.min(ways.length, 1 + Math.floor(w.row / 2)); return (q.ws || [q.w || []]).map(l => l.map(([t, lv], i) => [ways[(t === WHITEW ? 0 : i) % nw], t, lv])); }
 
 function onHost(m) { // у друга: сообщения хоста
   if (m.t === 'say') say(String(m.x).slice(0, 200), num(m.d, 0, 20, 3));
@@ -1501,7 +1576,7 @@ function pack() {
   for (const h of HOUSES) o += e1(h.hp > 0 ? Math.max(1, Math.round(h.hp * .63)) : 0);
   o += e1(squads.length); for (const s of squads) {
     const f = s.aimAt && s.aimAt.men.length ? s.aimAt : null; o += e2(s.nid) + e1(s.type * 3 + s.lv) + e1(s.team | own(s.ref) << 1 | (f ? 4 : 0) | (s.st ? 8 : 0) | (s.men[0] && s.men[0].boss ? 16 : 0)) + e1(full(s)) + qx(s.x) + qz(s.z) + qh(s.h) + e2(f ? f.nid : 0) + e1(Math.max(0, LOBS.indexOf(s.lob || 1))) + e1(s.men.length);
-    for (const m of s.men) { o += e1(m.mid) + qx(m.x) + qz(m.z) + qh(m.h) + e1((m.aN || 0) & 3 | ((m.sN || 0) & 3) << 2 | ((m.hN || 0) & 3) << 4) + e1((m.aim > .5 ? 1 : 0) | (m.crank ? 2 : 0) | (m.guard > .5 ? 4 : 0) | (m.brace > .5 ? 8 : 0) | (m.weak > .5 ? 16 : 0) | (m.load ? 32 : 0)) + e1((m.pN || 0) & 3 | ((m.dN || 0) & 3) << 2); if (m.giant) o += e2(clamp(Math.ceil(m.hp / m.hp0 * 4095), 1, 4095)) + qx(m.slam ? m.slam[0] : m.x) + qz(m.slam ? m.slam[1] : m.z); }
+    for (const m of s.men) { o += e1(m.mid) + qx(m.x) + qz(m.z) + qh(m.h) + e1((m.aN || 0) & 3 | ((m.sN || 0) & 3) << 2 | ((m.hN || 0) & 3) << 4) + e1((m.aim > .5 ? 1 : 0) | (m.crank ? 2 : 0) | (m.guard > .5 ? 4 : 0) | (m.brace > .5 ? 8 : 0) | (m.weak > .5 ? 16 : 0) | (m.load ? 32 : 0)) + e1((m.pN || 0) & 3 | ((m.dN || 0) & 3) << 2); if (m.giant || m.type === WHITEW) o += e2(clamp(Math.ceil(m.hp / m.hp0 * 4095), 1, 4095)); if (m.giant) o += qx(m.slam ? m.slam[0] : m.x) + qz(m.slam ? m.slam[1] : m.z); }
   }
   return o;
 }
@@ -1516,12 +1591,12 @@ function unpack(str) {
     if (!s) { s = { nid: id, ref: { o: f >> 1 & 1 }, A: NOART, lv, L: LV[type][lv], id: Math.random(), team: f & 1, type, x, z, h, men: [], mm: new Map(), path: [], mode: 'idle', foe: null, trail: [], hitT: 0, arcs: new Map(), dest: null, cx: x, cz: z }; squads.push(s); byId.set(id, s); if (type === OGRE) play('roar', 1); }
     live.add(s); s.full = fu; s.x = x; s.z = z; s.h = h; s.lob = lob; s.drawn = !!(f & 8); s.mv = 0; const cur = new Set();
     for (let i = 0; i < n; i++) {
-      const q = r1(), mx = rx(), mz = rz(), mh2 = rh(), a = r1(), b = r1(), c = r1(); let m = s.mm.get(q), hp = 1, sl = null; if (UNIT[type].giant) { hp = r2() / 4095; sl = [rx(), rz()]; }
+      const q = r1(), mx = rx(), mz = rz(), mh2 = rh(), a = r1(), b = r1(), c = r1(); let m = s.mm.get(q), hp = 1, sl = null; if (UNIT[type].giant || type === WHITEW) hp = r2() / 4095; if (UNIT[type].giant) sl = [rx(), rz()];
       if (!m) { m = mkMan(s, mx, mz, !i, !i && !!(f & 16)); m.mid = q; m.h = mh2; m.hp = m.hp0 = 1; m.tvx = m.tvz = 0; m.a0 = a; m.c0 = c; s.mm.set(q, m); }
       else { const d = Math.hypot(mx - m.tx, mz - m.tz); if (dtS > 0) { m.tvx = d > 3 ? 0 : (mx - m.tx) / dtS; m.tvz = d > 3 ? 0 : (mz - m.tz) / dtS; }
-        if ((a ^ m.a0) & 3) { m.atk = 1; if (sl) { m.slam = sl; m.hitAt = GIANT.wind; warns.push({ x: sl[0], z: sl[1], t: 0, m }); play('roar', 1); } else if (type === 2 || type === AXE) play('clang', .12); else play('fork', .12); }
+        if ((a ^ m.a0) & 3) { m.atk = 1; if (sl) { m.slam = sl; m.hitAt = GIANT.wind; warns.push({ x: sl[0], z: sl[1], t: 0, m }); play('roar', 1); } else if (type === 2 || type === AXE) play('clang', .12); else play(UNIT[type].beast ? 'bite' : 'fork', .12); }
         if ((a ^ m.a0) & 12) todo.push([m, aim]); if ((a ^ m.a0) & 48) { m.flash = .14; m.rec = m.giant ? 0 : 1; s.hitT = .5; bleed(m, -Math.sin(m.h), -Math.cos(m.h), 3); play('hit'); } if ((c ^ m.c0) & 3) { m.par = 1; play('clang', .08); } if ((c ^ m.c0) & 12) m.defl = 1; m.a0 = a; m.c0 = c; }
-      m.tx = mx; m.tz = mz; m.age = 0; m.th = mh2; m.fl = b; m.hp = hp; if (i === 0 && !m.lead) { m.lead = true; m.k = 1.18; } m.slot = i; cur.add(m); s.men[i] = m;
+      if (type === WHITEW && b & 4 && !(m.fl & 4)) play('howl', 1); m.tx = mx; m.tz = mz; m.age = 0; m.th = mh2; m.fl = b; m.hp = hp; if (i === 0 && !m.lead && !UNIT[type].beast) { m.lead = true; m.k = 1.18; } m.slot = i; cur.add(m); s.men[i] = m;
     }
     s.men.length = n; for (const [q, m] of s.mm) if (!cur.has(m)) { s.mm.delete(q); fall(m); } s.aimId = f & 4 ? aim : -1;
   }
@@ -1529,10 +1604,10 @@ function unpack(str) {
   for (const s of squads) s.aimAt = s.aimId >= 0 ? byId.get(s.aimId) || null : null;
   for (const [m, aim] of todo) { const f = byId.get(aim); if (f && f.men.length && m.hp > 0) { m.draw = 0; shoot(m, f.men[(Math.random() * f.men.length) | 0]); } }
 }
-function fall(m) { const i = men.indexOf(m); if (i >= 0) men.splice(i, 1); m.hp = 0; m.dead = 0; m.dh = m.h; m.vx = -Math.sin(m.h) * 2.5; m.vz = -Math.cos(m.h) * 2.5; bleed(m, m.vx, m.vz, 5); corpses.push(m); if (corpses.length > 90) corpses.shift(); play('die', .09); if (m.giant) { play('roar'); say(m.lv ? 'Вожак повержен!' : 'Людоед повержен!', 3); } if (!m.team) stats.lost++; }
+function fall(m) { const i = men.indexOf(m); if (i >= 0) men.splice(i, 1); m.hp = 0; if (m.type === WOLF && Object.values(M.spawn).some(q => Math.hypot(q[0] - m.x, q[1] - m.z) < 7)) return; /* убежал */ m.dead = 0; m.dh = m.h; m.vx = -Math.sin(m.h) * 2.5; m.vz = -Math.cos(m.h) * 2.5; bleed(m, m.vx, m.vz, 5); corpses.push(m); if (corpses.length > 90) corpses.shift(); play('die', .09); if (m.giant) { play('roar'); say(m.lv ? 'Вожак повержен!' : 'Людоед повержен!', 3); } if (m.type === WHITEW) alphaDown(); if (!m.team) stats.lost++; }
 function stepView(dt) { // у друга бой не считается заново: бойцы плавно идут к местам из снимков
   T += dt; for (const m of men) {
-    const u = UNIT[m.type]; m.age += dt; const q = Math.min(m.age, .22), px = m.tx + m.tvx * q, pz = m.tz + m.tvz * q, d = Math.hypot(px - m.x, pz - m.z), k = d > 5 ? 1 : Math.min(1, dt * 11), ox = m.x, oz = m.z; m.x += (px - m.x) * k; m.z += (pz - m.z) * k; m.vx = (m.x - ox) / dt; m.vz = (m.z - oz) / dt; m.sp = lerp(m.sp || 0, d > 5 ? 0 : Math.hypot(m.vx, m.vz), Math.min(1, dt * 8)); m.ph += m.sp * dt * 3.1 / (m.giant ? 2.2 : 1); m.h += wrap(m.th - m.h) * Math.min(1, dt * 10);
+    const u = UNIT[m.type]; m.age += dt; const q = Math.min(m.age, .22), px = m.tx + m.tvx * q, pz = m.tz + m.tvz * q, d = Math.hypot(px - m.x, pz - m.z), k = d > 5 ? 1 : Math.min(1, dt * 11), ox = m.x, oz = m.z; m.x += (px - m.x) * k; m.z += (pz - m.z) * k; m.vx = (m.x - ox) / dt; m.vz = (m.z - oz) / dt; m.sp = lerp(m.sp || 0, d > 5 ? 0 : Math.hypot(m.vx, m.vz), Math.min(1, dt * 8)); m.ph += m.sp * dt * 3.1 / (m.giant ? 2.2 : u.beast ? 1.05 * m.scale : 1); m.h += wrap(m.th - m.h) * Math.min(1, dt * 10);
     const to = (n, b, v) => { m[n] = clamp((m[n] || 0) + ((m.fl & b ? 1 : 0) - (m[n] || 0)) * Math.min(1, dt * v), 0, 1); }, dn = (n, r) => { m[n] = Math.max(0, (m[n] || 0) - dt / r); }; to('aim', 1, 7); to('guard', 4, 8); to('brace', 8, 5); to('weak', 16, 5); m.crank = m.fl & 2; m.load = m.fl & 32 ? 1 : 0; m.rank = m.slot === 0 || m.slot > 4 ? 1 : 0;
     dn('atk', u.giant ? GIANT.time : .62); dn('par', .4); dn('defl', .45); dn('rec', .45); dn('kick', .25); dn('bump', .25); if (m.flash > 0) m.flash -= dt; m.scale += (m.k - m.scale) * Math.min(1, dt * 3); if (u.ranged) m.draw = m.s.drawn && m.aim > .5 ? Math.min(1, m.draw + dt / u.draw) : m.draw * Math.exp(-20 * dt);
     if (m.pins) for (const p of m.pins) p.t += dt; if (m.shp) { for (const p of m.shp) p.t += dt; if (m.shp[0] && m.shp[0].t > LIE + FADE) m.shp.shift(); }
@@ -1545,7 +1620,7 @@ function stepView(dt) { // у друга бой не считается зано
 function netCard(t, p, btns, code) { const C = $('#net .card'); C.innerHTML = '<h2></h2><p></p>'; C.children[0].textContent = t; C.children[1].textContent = p; if (code) { const e = document.createElement('div'); e.className = 'code'; e.textContent = code; C.insertBefore(e, C.children[1]); } btns.forEach(([n, go], i) => { const b = document.createElement('button'); b.textContent = n; if (i || code) b.className = 'gh'; b.onclick = () => { audioOn(); play('pick'); go(); }; C.append(b); }); $('#net').hidden = false; return C; }
 const hideNet = () => { $('#net').hidden = true; };
 const COS = 'vil-co', loadCo = () => { try { const v = JSON.parse(localStorage.getItem(COS)); return v && v.co && v.army.length ? v : null; } catch (e) { return null; } };
-function askCo() { const v = loadCo(); ask('Игра с другом', 'Вы вдвоём против орков: одна карта, у каждого свои отряды.', [...(v && v.row ? [{ icon: PAWN, name: 'Продолжить поход', hint: `Отбито волн: ${v.won}. Создашь комнату, друг вернётся по новому коду`, go: () => host(v) }] : []), { icon: BANN, name: 'Создать комнату', hint: 'Получишь код и скажешь его другу', go: () => host(null) }, { icon: KEY, name: 'Войти по коду', hint: 'Если комнату создал друг', go: askCode }, { icon: BACK, name: 'Назад', hint: 'В меню', go: () => { $('#pick').hidden = true; } }]); }
+function askCo() { const v = loadCo(); ask('Игра с другом', 'Вы вдвоём против разбойников: одна карта, у каждого свои отряды.', [...(v && v.row ? [{ icon: PAWN, name: 'Продолжить поход', hint: `Отбито волн: ${v.won}. Создашь комнату, друг вернётся по новому коду`, go: () => host(v) }] : []), { icon: BANN, name: 'Создать комнату', hint: 'Получишь код и скажешь его другу', go: () => host(null) }, { icon: KEY, name: 'Войти по коду', hint: 'Если комнату создал друг', go: askCode }, { icon: BACK, name: 'Назад', hint: 'В меню', go: () => { $('#pick').hidden = true; } }]); }
 const NOROOM = 'Комната не открылась. Проверь интернет и попробуй ещё раз.';
 async function host(save) {
   $('#pick').hidden = true; let live = true; netCard('Создаём комнату', 'Секунду…', [['Отмена', () => { live = false; leaveNet(); hideNet(); }]]);
@@ -1581,6 +1656,7 @@ const HELP = [
   [() => SWAP, 'Замена отряда', 'После победы можно поменять вид отряда: селян на рыцарей, лучников на арбалетчиков. Новый вид начинает с уровня I, подходящие артефакты останутся.'],
   [() => SKULL, 'Логово вожака', 'Две или три волны подряд, в последней выходит вожак. Награда: артефакт, очко навыков и монеты.'],
   [() => ICON[OGRE], 'Маленький череп', 'Череп сбоку от значка: среди врагов есть людоед. Уводи отряды из красного круга.'],
+  [() => FANG, 'Голова белого волка', 'Среди врагов белый вожак со стаей. Он воет, и волки ускоряются. Убей его, и стая разбежится. За победу дают больше монет.'],
   [() => '<i class="dot"></i>', 'Точка на отряде', 'Отряду можно надеть артефакт, а в лагере ещё и поднять уровень. Нажми на него под картой.']
 ];
 let hp = 0;
@@ -1612,7 +1688,7 @@ function boot(d) {
 const hot = window.claude && window.claude.hot; // при обновлении игры бой продолжается с начала текущей волны
 if (hot && hot.snapshot) hot.snapshot(() => !trial && !war && (phase === 'rest' || phase === 'fight') ? { mi, up, lvl, roster, wave, stats, squads: alive(0).map(s => [s.type, s.x, s.z, s.men.length]), houses: HOUSES.map(h => h.hp) } : {});
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.GAME = { W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, campCard, openMap, squadCard, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
+window.GAME = { get T() { return T; }, W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, campCard, openMap, squadCard, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
 }
 </script>
 </body>
