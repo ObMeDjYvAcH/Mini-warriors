@@ -35,7 +35,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #cards button.hit{background:#f3c9bd}
 #cards svg{width:34px;height:34px}
 #cards i.hb{height:9px;padding:0;margin:0 7px;width:calc(100% - 14px);border-radius:5px;background:rgba(46,51,39,.2);overflow:hidden;justify-content:flex-start}#cards i.hb s{display:block;height:100%;background:#4d9a4a;border-radius:5px}#cards button.hr{box-shadow:inset 0 0 0 3px var(--gold)}#cards button.hr.al{box-shadow:inset 0 0 0 3px #a050c0}
-#abl{position:fixed;right:12px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 88px);display:flex;flex-direction:column;gap:10px;pointer-events:none}#abl button{pointer-events:auto;touch-action:none;width:70px;height:70px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#3f73a8 0 58%,#0000 59%),conic-gradient(var(--gold) var(--p,100%),rgba(46,51,39,.75) 0);box-shadow:0 3px 0 rgba(46,51,39,.3)}#abl svg{width:40px;height:40px;pointer-events:none}#abl b{position:absolute;inset:0;display:grid;place-items:center;font-size:27px;color:#fff;pointer-events:none}#abl .wait svg{opacity:.28}#abl .on{outline:4px solid #fff;transform:scale(1.08)}
+#abl{position:fixed;left:0;bottom:0;display:flex;gap:10px;padding:7px 9px 8px;border-radius:18px;background:var(--gold);box-shadow:0 2px 8px rgba(46,51,39,.3)}#abl[hidden]{display:none}#abl button{touch-action:none;min-height:0;min-width:62px;padding:0;background:none;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px;line-height:1;white-space:nowrap}#abl span{pointer-events:none;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#3f73a8 0 60%,#0000 61%),conic-gradient(#fff var(--p,100%),rgba(46,51,39,.55) 0);box-shadow:0 2px 0 rgba(46,51,39,.35)}#abl svg{width:36px;height:36px}#abl b{position:absolute;inset:0;display:grid;place-items:center;font-size:25px;color:#fff}#abl .wait span{background:radial-gradient(circle,#6b7064 0 60%,#0000 61%),conic-gradient(#fff var(--p,100%),rgba(46,51,39,.55) 0)}#abl .wait svg{opacity:.3}#abl .act span{background:radial-gradient(circle,#a8641c 0 60%,#0000 61%),conic-gradient(#fff var(--p,100%),rgba(46,51,39,.55) 0)}#abl .on span{outline:3px solid #2e3327}
+#cards .sg{position:absolute;right:-5px;top:-9px;width:27px;height:27px;padding:0;border-radius:50%;display:grid;place-items:center;font:800 14px/1 'Alegreya Sans',system-ui,sans-serif;color:#fff;box-shadow:0 1px 2px rgba(46,51,39,.4);background:radial-gradient(circle,#3f73a8 0 56%,#0000 57%),conic-gradient(var(--gold) var(--p,100%),#7d8070 0)}#cards .sg svg{width:18px;height:18px}#cards .sg s{display:none;text-decoration:none}#cards .sg.w{background:radial-gradient(circle,#6b7064 0 56%,#0000 57%),conic-gradient(var(--gold) var(--p,100%),#7d8070 0)}#cards .sg.w svg{display:none}#cards .sg.w s{display:block}#cards button.on .sg{display:none}#cards button.on.ab{isolation:isolate}#cards button.on.ab::after{content:'';position:absolute;inset:-22px 0 0;border-radius:14px;background:var(--gold);z-index:-1}
 #pick{z-index:3}.it .rm{grid-row:1/3;width:36px;height:36px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font-style:normal;font-weight:800}.it.far{opacity:.72}.it.far .rm{background:#cfc7ad}.it .ab svg{width:26px;height:26px;grid-row:auto}.it .ab{grid-row:1/3;width:40px;height:40px;border-radius:50%;background:#3f73a8;display:grid;place-items:center}
 #bars div.own i{background:#58b356}#wA .sl{width:100%;justify-content:center}#wA .sl i{flex:0 1 25px;width:auto}#wA button.hr{box-shadow:inset 0 0 0 3px var(--gold)}#wA button.hr.al{box-shadow:inset 0 0 0 3px #a050c0}
 #cards i{display:flex;gap:2px;justify-content:center;width:100%;padding:0 5px}
@@ -98,7 +99,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0 0 14px;text
     <button class="ic" id="pz" aria-label="Пауза"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 3h4v16H5zM13 3h4v16h-4z" fill="#2e3327"/></svg></button>
   </div>
   <div id="cards"></div>
-  <div id="abl"></div>
+  <div id="abl" hidden></div>
 </div>
 <div id="tags" aria-hidden="true"></div>
 <div id="msg" class="off" role="status"></div>
@@ -1317,7 +1318,7 @@ function order(s, x, z, far) { // far — приказ друга, пришёл 
   if (view()) { net.msg({ t: 'o', s: s.nid, x: +x.toFixed(2), z: +z.toFixed(2) }); s.path = []; s.dest = null; s.mode = 'idle'; } if (far) return; for (let i = 0; i < Math.max(1, s.men.length); i++) { const [a, b] = slotPos(s, i, x, z, h); marks.push({ x: a, z: b, t: 0, d: 1.3, c: 0xffffff }); } { const n = spotName(x, z); if (n) tag(n, x, z, '', 1.8); } play('order'); if (hint === 1) { hint = 2; say('Отлично! Лучников ставь на холмы, а селян у моста и брода', 5); }
 }
 function orderAttack(s, foe, far) { if (view()) net.msg({ t: 'a', s: s.nid, f: foe.nid }); else { s.foe = foe; s.mode = 'attack'; s.think = 0; s.path = []; s.dest = null; } if (far) return; for (const m of foe.men) marks.push({ m, t: 0, d: 1, c: 0xff6a55 }); play('order'); if (hint === 1) hint = 2; }
-function select(s) { if (s && aimS) aimOff(); sel = s; if (s) { play('pick'); if (hint === 0) hint = 1; if (hint === 1) say('Покажи, куда идти, или нажми на врага', 99); } else if (hint === 1) hint = 0; cards(); }
+function select(s) { if (s && aimS) aimOff(); sel = s; if (s) { play('pick'); if (hint === 0) hint = 1; if (hint === 1) say('Покажи, куда идти, или нажми на врага', 99); } else if (hint === 1) hint = 0; cards(); abls(); }
 
 // ───────── Свойства артефактов в бою ─────────
 let gusts = [], zaps = [], fxq = [], fxN = 0, pales = [], revs = [], pops = []; const POPC = [0xa8603d, 0x7a4229, 0xffb347, 0xb39f72, 0xa89c88].map(q => new THREE.Color(q)); // круги удара, молнии, очередь событий для друга, вбитые колья, сияние второй жизни, вспышки горшков
@@ -2128,18 +2129,29 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); if (busy()) return; 
 // ───────── Кнопки способностей ─────────
 // нажать кнопку и показать место на поле или сразу потянуть от кнопки пальцем
 const TELLS = ['Проведи от Роланда, куда скакать', 'Покажи, куда упадут стрелы', 'Покажи, где лечить'];
-const aimOff = () => { aimS = aimP = null; if (say.aim) { say.aim = 0; $('#msg').classList.add('off'); say.t = 0; } abls(); };
-const aimOn = s => { select(null); drag = null; aimS = s; aimP = null; say(TELLS[s.type - ROLAND], 99); say.aim = 1; play('pick'); abls(); };
+const aimOff = () => { aimS = aimP = null; if (say.aim) { say.aim = 0; $('#msg').classList.add('off'); say.t = 0; } cards(); abls(); };
+const aimBack = s => { aimOff(); if (s && s.men.length && !busy()) select(s); }; // передумал: герой снова просто выбран
+const aimOn = s => { aimS = s; aimP = null; select(null); drag = null; /* aimS раньше select: иначе кнопка под пальцем пересоздастся */ say(TELLS[s.type - ROLAND], 99); say.aim = 1; play('pick'); cards(); abls(); };
 function fire() { const s = aimS, g = aimP && pickGround(...aimP); if (!s || !g) { aimP = null; return; } const ok = cast(s, ...g); aimOff(); if (!ok && s.abl > 0) say(`Способность будет готова через ${Math.ceil(s.abl)} с`, 2); }
+// Кнопки способностей отряда. Вернуть список (одна или две): ic значок, name подпись, left секунд до готовности, cd вся перезарядка.
+// Нужна цель на поле — aim: true (сейчас только герои, дальше aimOn и fire); иначе tap: s => … срабатывает сразу. act: true — способность включена, кнопка рыжая
+const skills = s => UNIT[s.type].hero ? [{ ic: heroOf(s).ic, name: heroOf(s).name, left: s.abl || 0, cd: heroCd(s), aim: true }] : [];
+const charge = q => q.left > 0 ? (100 - q.left / q.cd * 100).toFixed(0) + '%' : '100%', secs = q => q.left > 0 ? String(Math.ceil(q.left)) : '';
+// знак на углу карточки: готовая способность или та, что будет готова раньше
+function sign(b, s) { const g = b.querySelector('.sg'); if (!g) return; const q = skills(s).reduce((a, q) => (q.left || 0) < (a.left || 0) ? q : a), t = secs(q); if (g.dataset.n !== q.name) { g.dataset.n = q.name; g.innerHTML = q.ic + '<s></s>'; } g.className = t ? 'sg w' : 'sg'; g.style.setProperty('--p', charge(q)); if (g.lastChild.textContent !== t) g.lastChild.textContent = t; }
+// кнопки стоят над раскрытой карточкой, пока отряд выбран или целится
 let ablKey = '';
 function abls() {
-  const E = $('#abl'), L = phase === 'fight' || phase === 'rest' ? alive(0).filter(s => UNIT[s.type].hero && mineS(s)) : [], key = L.map(s => s.id).join(); if (aimS && !L.includes(aimS)) { aimS = null; return aimOff(); }
-  if (key !== ablKey) { ablKey = key; E.innerHTML = L.map(s => `<button aria-label="${UNIT[s.type].name}: ${heroOf(s).name}">${heroOf(s).ic}<b></b></button>`).join(''); [...E.children].forEach((b, i) => { const s = L[i]; let p0 = null, was = false;
-    b.onpointerdown = e => { audioOn(); if (busy()) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} if (s.abl > 0) { say(`${heroOf(s).name}: готово через ${Math.ceil(s.abl)} с`, 2); return; } p0 = [e.clientX, e.clientY]; was = aimS === s; if (!was) aimOn(s); };
+  const E = $('#abl'), live = phase === 'fight' || phase === 'rest', ok = s => s && live && s.men.length && mineS(s); if (aimS && !ok(aimS)) { aimS = null; return aimOff(); }
+  const s = aimS || (ok(sel) ? sel : null), Q = s ? skills(s) : [], key = Q.length ? [s.id, W, H, cardKey, Q.map(q => q.name)].join() : ''; E.hidden = !key; if (!key) { ablKey = ''; return; }
+  if (key !== ablKey) { ablKey = key; E.innerHTML = Q.map(q => `<button aria-label="${UNIT[s.type].name}: ${q.name}"><span>${q.ic}<b></b></span>${q.name}</button>`).join(''); [...E.children].forEach((b, i) => { let p0 = null, was = false; const now = () => skills(s)[i], wait = q => q.left > 0 && (say(`${q.name}: готово через ${secs(q)} с`, 2), true);
+    if (!Q[i].aim) { b.onclick = () => { audioOn(); const q = now(); if (busy() || !q || wait(q)) return; play('pick'); q.tap(s); abls(); }; return; }
+    b.onpointerdown = e => { audioOn(); if (busy()) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} if (wait(now())) return; p0 = [e.clientX, e.clientY]; was = aimS === s; if (!was) aimOn(s); };
     b.onpointermove = e => { if (p0 && aimS === s && (aimP || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 34)) aimP = [e.clientX, e.clientY]; };
-    b.onpointerup = e => { if (!p0) return; const r = b.getBoundingClientRect(); p0 = null; if (busy()) return aimOff(); if (aimP && !(e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom)) fire(); else if (was || aimP) aimOff(); };
-    b.onpointercancel = () => { p0 = null; aimOff(); }; b.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !(s.abl > 0)) aimS === s ? aimOff() : aimOn(s); }; }); }
-  [...E.children].forEach((b, i) => { const s = L[i], c = Math.max(0, s.abl || 0), t = c ? String(Math.ceil(c)) : ''; b.className = (aimS === s ? 'on ' : '') + (c ? 'wait' : ''); b.style.setProperty('--p', (100 - c / heroCd(s) * 100).toFixed(0) + '%'); if (b.lastChild.textContent !== t) b.lastChild.textContent = t; });
+    b.onpointerup = e => { if (!p0) return; const r = b.getBoundingClientRect(); p0 = null; if (busy()) return aimOff(); if (aimP && !(e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom)) fire(); else if (was || aimP) aimBack(s); };
+    b.onpointercancel = () => { p0 = null; aimBack(s); }; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (busy() || wait(now())) return; aimS === s ? aimBack(s) : aimOn(s); } }; });
+    const B = $('#cards'), c = [...B.children].find(q => q.sq === s), r = c && c.getBoundingClientRect(), w = E.offsetWidth; if (r) { E.style.left = clamp(r.left + r.width / 2 - w / 2, 8, Math.max(8, W - w - 8)) + 'px'; E.style.bottom = innerHeight - B.getBoundingClientRect().top + 12 + 'px'; } }
+  Q.forEach((q, i) => { const b = E.children[i], n = b.querySelector('b'), t = secs(q); b.className = (q.aim && aimS === s ? 'on ' : '') + (q.act ? 'act ' : '') + (t ? 'wait' : ''); b.style.setProperty('--p', charge(q)); if (n.textContent !== t) n.textContent = t; });
 }
 function updDrag(now) { if (!drag || (!now && (drag.t -= 1) > 0)) return; drag.t = 5; const foe = pickSquad(drag.px, drag.py, 1), g = foe ? [foe.cx, foe.cz] : pickGround(drag.px, drag.py); drag.foe = foe; if (g) { drag.to = g; drag.path = findPath(drag.s.x, drag.s.z, ...g); const e = drag.path[drag.path.length - 1]; drag.end = e; drag.spot = e && !foe ? spotName(...e) : ''; } }
 
@@ -2572,8 +2584,8 @@ $('#warB').onclick = () => { audioOn(); const v = loadWar(); if (!v || !v.row) r
 let cardKey = '';
 function cards(force) {
   const list = alive(0).filter(mineS).sort((a, b) => (UNIT[b.type].hero || 0) - (UNIT[a.type].hero || 0)), key = list.map(s => s.id + full(s)).join(); const box2 = $('#cards');
-  if (force || key !== cardKey) { cardKey = key; box2.innerHTML = list.map(s => `<button aria-label="${UNIT[s.type].name}, уровень ${s.lv + 1}"><b>${ROMAN[s.lv]}</b>${ICON[s.type]}${UNIT[s.type].hero ? '<i class="hb"><s></s></i>' : `<i>${'<u></u>'.repeat(full(s))}</i>`}</button>`).join(''); [...box2.children].forEach((b, i) => { b.onclick = () => { audioOn(); if (busy()) return; const s = list[i]; if (sel === s) { select(null); return; } select(s); const [x, y] = proj(s.x, 1, s.z); if (x < 20 || x > W - 20 || y < 70 || y > H - 100) glide = [s.x, s.z]; }; }); }
-  [...box2.children].forEach((b, i) => { const s = list[i]; b.className = (s === sel ? 'on' : s.hitT > 0 ? 'hit' : '') + (war && war.co && own(s.ref) !== me() ? ' al' : ''); if (UNIT[s.type].hero) { b.className += ' hr'; const m = s.men[0]; b.lastChild.firstChild.style.width = (m ? Math.max(4, m.hp / m.hp0 * 100) : 0) + '%'; return; } [...b.lastChild.children].forEach((u, j) => u.className = j < s.men.length ? '' : 'x'); });
+  if (force || key !== cardKey) { cardKey = key; box2.innerHTML = list.map(s => `<button aria-label="${UNIT[s.type].name}, уровень ${s.lv + 1}"><b>${ROMAN[s.lv]}</b>${ICON[s.type]}${skills(s).length ? '<em class="sg"></em>' : ''}${UNIT[s.type].hero ? '<i class="hb"><s></s></i>' : `<i>${'<u></u>'.repeat(full(s))}</i>`}</button>`).join(''); [...box2.children].forEach((b, i) => { b.sq = list[i]; b.onclick = () => { audioOn(); if (busy()) return; const s = list[i]; if (sel === s) { select(null); return; } select(s); const [x, y] = proj(s.x, 1, s.z); if (x < 20 || x > W - 20 || y < 70 || y > H - 100) glide = [s.x, s.z]; }; }); }
+  [...box2.children].forEach((b, i) => { const s = list[i]; b.className = (s === sel || s === aimS ? 'on' : s.hitT > 0 ? 'hit' : '') + (war && war.co && own(s.ref) !== me() ? ' al' : '') + (skills(s).length ? ' ab' : ''); sign(b, s); if (UNIT[s.type].hero) { b.className += ' hr'; const m = s.men[0]; b.lastChild.firstChild.style.width = (m ? Math.max(4, m.hp / m.hp0 * 100) : 0) + '%'; return; } [...b.lastChild.children].forEach((u, j) => u.className = j < s.men.length ? '' : 'x'); });
 }
 let glide = null;
 function hud() {
@@ -2810,7 +2822,7 @@ const HELP = [
   [() => COIN, 'Монеты', 'Победи в этом месте и получишь мешок монет. На них выкупают погибшие отряды, а в лагере за них поднимают уровень героя и покупают очки навыков.'],
   [() => STAR, 'Очко навыков', 'За очки поднимают уровень отрядов. Копи их и трать в тренировочном лагере.'],
   [() => LAUR, 'Слава', 'Поход начинают селяне и лучники. За каждую победу дают славу, за руины и логово вожака больше. Нажми на венок вверху карты и выбери, кого открыть: рыцарей, копейщиков или арбалетчиков. Каждый следующий вид дороже, а в новом походе всё сначала.'],
-  [() => ICON[ROLAND], 'Герой-командир', 'Герой ходит один и слушается, как отряд. Круглая кнопка справа включает его способность: нажми её и покажи место на поле. Если герой упадёт, следующий бой он начнёт с половиной здоровья.'],
+  [() => ICON[ROLAND], 'Герой-командир', 'Герой ходит один и слушается, как отряд. Нажми на его карточку, и над ней появится кнопка способности. Нажми её и покажи место на поле. Если герой упадёт, следующий бой он начнёт с половиной здоровья.'],
   [() => FLANK, 'Удар в спину', 'Отряд держит строй лицом к тому, с кем бьётся. Удар в бок и в спину в полтора раза сильнее, и его не отбить. Свяжи врага одним отрядом и ударь вторым. Выбери отряд, и красная дуга покажет спину врага. Враги тоже обходят.'],
   [() => TERR, 'Холм, лес и мост', 'С холма стреляют дальше, а пехота бьёт сильнее. Отряд в лесу не видно, пока враг не подойдёт или пока сам не нападёт, только волки его чуют. На мосту и в воротах отряд не обойти, там хороши копейщики.'],
   [() => TENT, 'Тренировочный лагерь', 'Победи здесь и сможешь поднять уровни: отрядам за очки навыков, герою за монеты. В других местах прокачки нет. Лагерь встречается дважды на пути к каждому вожаку.'],
