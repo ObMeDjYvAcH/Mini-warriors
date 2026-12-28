@@ -8,7 +8,7 @@ await p.click('#pick .pick button:nth-child(1)');await S('w2');console.log(await
 await p.click('#wA button.hr');await S('w3');await p.click('[data-a=ok]');
 await go('train');console.log(await p.evaluate(()=>GAME.squads.map(s=>s.type+'x'+s.men.length)+''));
 console.log(await win(true),await p.evaluate(()=>JSON.stringify(GAME.war.heroes)));await p.waitForSelector('#pick:not([hidden]) .pick button');await S('w4');await p.click('#pick .pick button');await p.waitForFunction(()=>GAME.info.phase=='map',0,{polling:50});await S('w5');
-await p.evaluate(()=>{GAME.war.pts=3;GAME.openMap()});await S('w5');if(await p.isVisible('[data-a=ok]'))await p.click('[data-a=ok]');await p.click('#wA button.hr');await S('w6');await p.click('[data-a=up]');await p.click('[data-a=ok]');console.log(await p.evaluate(()=>JSON.stringify([GAME.war.heroes,GAME.war.lvl,GAME.war.pts])));
+await p.evaluate(()=>{GAME.war.pts=3;GAME.war.coins=60;GAME.openMap()});await S('w5');if(await p.isVisible('[data-a=ok]'))await p.click('[data-a=ok]');await p.click('#wA button.hr');await S('w6');await p.click('[data-a=up]');await p.click('[data-a=ok]');console.log(await p.evaluate(()=>JSON.stringify([GAME.war.heroes,GAME.war.lvl,GAME.war.pts,GAME.war.coins])));
 await p.evaluate(()=>{const w=GAME.war;while(w.army.length<6)w.army.push({t:w.army.length%5,arts:['ring'],dead:false,o:0});GAME.openMap()});await S('w7');
 await go();console.log('half',await p.evaluate(()=>GAME.squads.filter(s=>s.type>15).map(s=>s.lv+' '+s.men[0].hp+'/'+s.men[0].hp0)+''));await p.evaluate(()=>{for(let i=0;i<30;i++)GAME.tick(.033)});await snap(p,'w8.jpg');
 // перезагрузка

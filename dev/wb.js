@@ -8,8 +8,9 @@ for(let g=0;g<20&&Date.now()-t0<(+process.env.MS||95000);g++){await p.evaluate((
 for(;;){const r=await p.evaluate(async smart=>{const w=GAME.war,W=GAME.WAR,U=GAME.UNIT,LV=a=>a.o?w.lvl2:w.lvl,pk=a=>a.o?'p2':'pts';
  for(const a of w.army)if(a.dead&&w.coins>=W.buy(w.row)){w.coins-=W.buy(w.row);a.dead=false}
  const camp=w.rows[w.row][w.col].k=='train',left=w.army.some(a=>!a.dead&&LV(a)[a.t]<2);
+ if(camp)for(const a of (w.heroes||[]).filter(Boolean)){const l=LV(a);if(l[a.t]<2){if(W.heroUp){if(w.coins>=W.heroUp[l[a.t]]){w.coins-=W.heroUp[l[a.t]];l[a.t]++}}else if(w[pk(a)]>=W.up[l[a.t]]){w[pk(a)]-=W.up[l[a.t]];l[a.t]++}}}
  while(camp&&left&&w.coins>=W.point+(w.army.some(a=>a.dead)?99:9)){w.coins-=W.point;w.pts++}
- if(camp)for(const a of [...w.army,...(w.heroes||[]).filter(Boolean)])if(!a.dead&&LV(a)[a.t]<2&&w[pk(a)]>=W.up[LV(a)[a.t]]){w[pk(a)]-=W.up[LV(a)[a.t]];LV(a)[a.t]++}
+ if(camp)for(const a of w.army)if(!a.dead&&LV(a)[a.t]<2&&w[pk(a)]>=W.up[LV(a)[a.t]]){w[pk(a)]-=W.up[LV(a)[a.t]];LV(a)[a.t]++}
  if(w.open)for(const o of w.co?[0,1]:[0]){const l=[2,3,4].filter(t=>!w.open[o].includes(t));if(l.length)GAME.warAct(o,{k:'open',v:l[Math.random()*l.length|0]})}
  for(const a of w.army)for(const id of [...w.bag].sort((x,y)=>GAME.ARTS[y].rar-GAME.ARTS[x].rar))if(!a.dead&&(GAME.fits?GAME.fits(a,id):a.arts.length<2&&!a.arts.includes(id)&&(GAME.ARTS[id].for===undefined||GAME.ARTS[id].for===a.t))){a.arts.push(...w.bag.splice(w.bag.indexOf(id),1))}
  const opt=[...w.rows[w.row][w.col].to];const pr={boss:9,squad:5,swap:w.open&&w.open[0].length>2&&w.army.some(a=>a.t<2)?5:w.open?.5:2.5,skill:3,train:left&&w.pts?6:0,art:2,coin:w.army.some(a=>a.dead)?4:1};opt.sort((x,y)=>(pr[w.rows[w.row+1][y].k]+Math.random()*2)-(pr[w.rows[w.row+1][x].k]+Math.random()*2));const c=opt[0],k=w.rows[w.row+1][c];GAME.warGo(c);if(!GAME.march)return{out:'NOMARCH',end:1};for(let i=0;i<400&&GAME.march;i++)GAME.mapTick(.05);
