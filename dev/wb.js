@@ -17,7 +17,7 @@ for(;;){const r=await p.evaluate(async smart=>{const w=GAME.war,W=GAME.WAR,U=GAM
  for(;t<600&&GAME.info.phase!='over';t+=.033){if((o-=.033)<0){o=1.5;if(smart)BOT();mx=Math.max(mx,GAME.men.length)}GAME.step(.033)}
  const st=GAME.info.phase!='over'?'TIMEOUT '+GAME.squads.filter(s=>s.team).map(s=>[s.type,s.mode,s.x|0,s.z|0]).join(';'):'';const own=GAME.squads.filter(s=>!s.team).length;
  const out=`${w.row}${k.k[0]}${k.fac}${k.map}:${k.ws?k.ws.map(x=>x.length).join('+'):k.w.length}→${w.army.filter(a=>!a.dead).length}/${w.army.length} ${t|0}s m${mx} h${GAME.info.houses}${st}`;
- if(!own||st)return {out,end:1};for(let i=0;i<400&&GAME.info.phase!='map';i++){await new Promise(r=>setTimeout(r,5));const q=document.querySelector('#pick');if(!q.hidden){const l=[...q.querySelectorAll('.pick button')].filter(x=>!/Назад|Ничего/.test(x.textContent));if(l.length)l[k.k=='swap'?Math.random()*l.length|0:0].click()}}
+ if(!own||st)return {out,end:1};for(let i=0;i<400&&GAME.info.phase!='map';i++){await new Promise(r=>setTimeout(r,5));const q=document.querySelector('#pick');if(!q.hidden){const l=[...q.querySelectorAll('.pick button')].filter(x=>!/Назад|Ничего/.test(x.textContent));const tk=q.querySelector('.take');if(tk){q.querySelector('.lc').click();tk.click()}else if(l.length)l[k.k=='swap'?Math.random()*l.length|0:0].click()}}
  return {out:out+(k.ws?' won'+w.won:''),c:w.coins,p:w.pts,ph:GAME.info.phase}},SM);
  log.push(r.out+(r.c!==undefined?` ${r.c}м`:''));if(r.end||log.length>=MAXW||Date.now()-t0>100000)break}
 RES.push(log.length);console.log(log.length,'|',log.join(' | '))}
