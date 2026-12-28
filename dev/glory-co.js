@@ -1,0 +1,21 @@
+// слава вдвоём: каждому своя, друг открывает и меняет отряд, подделки, друг вышел
+const{pair,snap}=require('./co.js');(async()=>{const{b,H,G,mk}=await pair();const Z=ms=>new Promise(r=>setTimeout(r,ms)),btn=(p,t)=>p.click(`button:has-text("${t}"):visible`);const ph=(p,x)=>p.waitForFunction(x=>GAME.info.phase==x,x,{polling:80,timeout:30000});
+const st=p=>p.evaluate(()=>{const w=GAME.war;return JSON.stringify([w.glory,w.open,w.army.map(a=>a.o+':'+a.t).join()])}),T=async n=>{const a=await st(H),c=await st(G);console.log(n,a,a===c?'same':'DIFF '+c)};
+const okCard=async p=>{if(await p.isVisible('#sqd [data-a=ok]'))await p.click('#sqd [data-a=ok]')};
+const go=async(k,P=G)=>{await H.evaluate(k=>{for(let i=0;i<60;i++)GAME.mapTick(.05);const w=GAME.war,c=w.rows[w.row][w.col].to[0],q=w.rows[w.row+1][c];q.k=k;delete q.ws;q.w=[[5,0],[5,0]];q.fac='b';GAME.warGo(c)},k);await ph(H,'rest');if(P)await ph(P,'rest');
+await H.evaluate(()=>{for(let i=0;i<9000&&GAME.info.phase!='over';i++){GAME.step(.033);for(const s of GAME.squads)if(s.team)for(const m of s.men)m.hp=Math.min(m.hp,.1);else for(const m of s.men)m.hp=99;const e=GAME.squads.find(s=>s.team);if(i%60==0&&e&&e.cx!==undefined)for(const s of GAME.squads)if(!s.team&&s.foe!==e)GAME.orderAttack(s,e)}});await H.waitForSelector('#pick:not([hidden]) .pick button')};
+const pk=(p,re)=>p.evaluate(re=>{const l=[...document.querySelectorAll('#pick .pick button')],q=l.find(b=>new RegExp(re).test(b.textContent));if(!q)throw Error('нет '+re+': '+l.map(b=>b.textContent));q.click()},re);
+await btn(H,'Играть с другом');await btn(H,'Создать комнату');await H.waitForSelector('.code');const code=await H.textContent('.code');const join=async p=>{await btn(p,'Играть с другом');await btn(p,'Войти по коду');await p.fill('#net input',code);await p.click('#net button')};
+await join(G);await ph(H,'map');await ph(G,'map');await Promise.all([H,G].map(p=>p.waitForFunction(()=>GAME.war.heroes[0]&&GAME.war.heroes[1],0,{polling:80})));await Z(500);await T('start');
+await go('coin');await pk(H,'.');await ph(G,'map');await Z(500);await T('win');
+await H.evaluate(()=>{GAME.war.glory=[6,6];GAME.openMap()});await Z(600);await snap(G,'gc1.jpg');await G.click('#wH .gl');await G.click('#sqd [data-v="3"]');await Z(700);await T('guest opened spears');await snap(G,'gc2.jpg');await okCard(G);
+console.log('house ahead on both',await Promise.all([H,G].map(p=>p.evaluate(()=>[1,2,3].map(d=>GAME.war.rows[GAME.war.row+d].map(q=>q&&q.k).join()).join('|')))));
+await G.evaluate(()=>{for(const v of [2,0,'2',77,null])GAME.net.msg({t:'act',k:'open',v,i:0})});await Z(700);await T('foul acts ignored');
+await H.click('#wH .gl');await H.click('#sqd [data-v="2"]');await okCard(H);await Z(500);await T('host opened knights');
+await go('swap');await G.waitForSelector('#pick:not([hidden]) .pick button');await pk(H,'Селяне');await pk(H,'Рыцари');await pk(G,'Лучники');console.log('guest choice',await G.$$eval('#pick .pick button',l=>l.map(e=>e.textContent+(e.disabled?'[off]':'')).join(' / ')));await pk(G,'Копейщики');await ph(G,'map');await Z(500);await T('swapped');
+await go('swap');await pk(H,'Ничего');await Z(300);await G.evaluate(()=>{const i=GAME.war.army.findIndex(a=>a.o);GAME.net.msg({t:'ans',v:[i,4]})});await ph(G,'map');await Z(500);await T('foul swap ignored');
+await H.evaluate(()=>{GAME.war.glory=[0,8]});await go('swap');await pk(H,'Ничего');await Z(300);await pk(G,'Селяне');await pk(G,'Рыцари');await ph(G,'map');await Z(500);await T('guest opened in house, 8+2-10');
+await go('squad');console.log('squads',await H.evaluate(()=>JSON.stringify(GAME.pz.ids)));await pk(H,'.');await Z(300);await G.evaluate(()=>GAME.net.msg({t:'ans',v:4}));await ph(G,'map');await Z(500);await T('foul squad type replaced');
+await G.close();await H.waitForFunction(()=>!GAME.net.on,0,{polling:100});await H.evaluate(()=>{GAME.war.glory=[0,20];GAME.drawMap()});await H.click('#wH .gl');await snap(H,'gc3.jpg');await H.click('#sqd [data-i="1"][data-v="4"]');console.log('host opens for friend',await st(H));await okCard(H);
+const G2=await mk('G2');await join(G2);await ph(G2,'map');await Z(700);const a=await st(H),c=await st(G2);console.log('returned',a===c?'same':a+' '+c);
+await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,700));process.exit(1)})

@@ -1,0 +1,8 @@
+// насколько вещь меняет бой: один отряд II уровня стоит на месте против трёх разных врагов, 14 боёв с вещью и без неё
+// число — разница между долями уцелевшего здоровья своих и врагов, от -100 до 100. node art-duels.js [вещь+вещь ...]
+const {open}=require('./run.js');const FOES=[[5,5],[7],[2],[13],[1,5]];
+(async()=>{const{b,p}=await open(390,780,1);const all=process.argv.length>2?process.argv.slice(2).map(q=>q.split('+')):await p.evaluate(()=>Object.keys(GAME.ARTS).map(k=>[k]));
+const run=(arts,t)=>p.evaluate(([arts,t,FOES])=>FOES.map(F=>{let sum=0;const N=14;for(let q=0;q<N;q++){GAME.jump(0,{},[],[1,1,1,1,1]);GAME.clearAll();document.querySelector('#go').click();const s=GAME.mkSquad(0,t,-6,12,0,false,1,{arts}),f=F.map((k,i)=>GAME.mkSquad(1,k,-6+(i-(F.length-1)/2)*4,-10,0,false,0));const S=[s,...f];for(const q of S){q.cx=q.x;q.cz=q.z;q.h0=q.men.reduce((a,m)=>a+m.hp,0)}const E=f.reduce((a,q)=>a+q.h0,0);
+for(let i=0;i<1900&&GAME.squads.some(q=>q.team)&&GAME.squads.some(q=>!q.team);i++)GAME.step(.033);const hp=k=>GAME.men.filter(m=>m.team===k&&!m.spirit).reduce((a,m)=>a+m.hp,0);sum+=hp(0)/s.h0-hp(1)/E}return Math.round(sum/N*100)}),[arts,t,FOES]);
+const base={};console.log('вещь'.padEnd(18),'налётчики×2 секироносцы рыцари зомби лучн+налёт');for(const a of all){const T=await p.evaluate(a=>{const f=a.map(id=>GAME.ARTS[id].for).find(Boolean);return f?f[0]:2},a);base[T]=base[T]||await run([],T);const r=await run(a,T);console.log(a.join('+').padEnd(18),r.map((v,i)=>`${v} (${v-base[T][i]>0?'+':''}${v-base[T][i]})`.padEnd(12)).join(''))}
+await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,900));process.exit(1)})

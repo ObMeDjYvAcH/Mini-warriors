@@ -1,0 +1,7 @@
+// правила баланса v26: щит и метательные копья, здоровье от вещей, праща, старый поход с копьями и щитом
+const {open,snap}=require('./run.js');(async()=>{const{b,p}=await open(390,780,1.5);console.log(await p.evaluate(()=>{const o=[],G=GAME,hp=(t,a)=>{G.jump(0,{},[],[1,1,1,1,1]);G.clearAll();return Math.round(G.mkSquad(0,t,-6,12,0,false,1,{arts:a}).men[1].hp)};
+o.push('копья+щит: '+G.clash(['javelin'],'pavise')+' / '+G.clash(['pavise'],'javelin')+', пика+щит: '+(G.clash(['pike'],'pavise')||'можно'));
+o.push('здоровье рыцаря: обычный '+hp(2,[])+', двуручный '+hp(2,['great'])+', щит дружины '+hp(2,['shield']));
+{G.jump(0,{},[],[1,1,1,1,1]);G.clearAll();document.querySelector('#go').click();const s=G.mkSquad(0,0,-6,12,0,false,1,{arts:['sling']}),f=G.mkSquad(1,5,-6,4.6,0);for(const q of [s,f]){q.cx=q.x;q.cz=q.z}f.speed=0;for(const m of f.men){m.hp=m.hp0=1e4}for(let i=0;i<300;i++){for(const m of f.men)m.stun=9;G.step(.033)}o.push('праща за 10 с с 7,4 м: урон '+Math.round(f.men.reduce((a,m)=>a+1e4-m.hp,0)))}
+G.newWar([0,1]);G.hero(0,16);const w=G.war;w.army.push({t:3,arts:['javelin','pavise'],dead:false,o:0},{t:2,arts:['great'],dead:false,o:0});G.growMap();o.push('старый поход: '+w.army[2].arts+' | в сумке '+w.bag);w.bag.push('javelin','boots');G.squadCard(2);return o.join('\n')}));
+await new Promise(r=>setTimeout(r,300));await snap(p,'bal1.jpg');await p.evaluate(()=>GAME.squadCard(3));await new Promise(r=>setTimeout(r,300));await snap(p,'bal2.jpg');await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,900));process.exit(1)})

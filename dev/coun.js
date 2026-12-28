@@ -17,8 +17,8 @@ await H.evaluate(()=>{for(const s of GAME.squads)if(s.team)for(const m of s.men)
 await H.waitForSelector('#pick:not([hidden]) .pick button',{timeout:60000});const S=await G.evaluate(()=>SEEN);console.log(JSON.stringify(S));
 for(const k of['круг','вид11','встаёт11','зомби встал','прозрачное','плотное','колдует','полоска лича','зелёная стрела'])ok('друг видит: '+k,S[k]>0);ok('без лишнего',!S.NaN&&!S['командир-скелет']);
 const cn=await H.textContent('#pP');ok('без монет за дома',!/дома целы/.test(cn),cn);// лагерь
-await H.evaluate(()=>{const w=GAME.war;w.pts=w.p2=2;w.coins=20;w.rows[w.row][w.col].k='train'});await H.click('#pick .pick button');await both('map');await Z(1500);ok('лагерь открылся у обоих',await H.isVisible('#sqd [data-a=up]')&&await G.isVisible('#sqd [data-a=up]'));await snap(G,'u4.jpg');
-const l0=await H.evaluate(()=>GAME.war.lvl2.join());await G.click('#sqd [data-a=up]:not([disabled])');await Z(1200);ok('друг потратил звезду',await H.evaluate(()=>GAME.war.lvl2.join())!=l0&&await H.evaluate(()=>GAME.war.p2==1)&&await G.evaluate(()=>GAME.war.p2==1),await H.evaluate(()=>JSON.stringify([GAME.war.lvl,GAME.war.lvl2,GAME.war.pts,GAME.war.p2])));
+await H.evaluate(()=>{const w=GAME.war;w.pts=w.p2=2;w.coins=34;w.rows[w.row][w.col].k='train'});await H.click('#pick .take');await both('map');await Z(1500);ok('лагерь открылся у обоих',await H.isVisible('#sqd [data-a=up]')&&await G.isVisible('#sqd [data-a=up]'));await snap(G,'u4.jpg');
+const l0=await H.evaluate(()=>GAME.war.lvl2.join());await G.click('#sqd [data-a=up]:not([disabled]):not([data-i="101"])');await Z(1200);ok('друг потратил звезду',await H.evaluate(()=>GAME.war.lvl2.join())!=l0&&await H.evaluate(()=>GAME.war.p2==1)&&await G.evaluate(()=>GAME.war.p2==1),await H.evaluate(()=>JSON.stringify([GAME.war.lvl,GAME.war.lvl2,GAME.war.pts,GAME.war.p2])));
 await G.click('#sqd [data-a=pt]');await Z(1200);ok('друг купил звезду',await H.evaluate(()=>GAME.war.p2==2&&GAME.war.coins==6));
 // новый поход: другая карта у обоих
 const a=await rows(H);await H.evaluate(()=>GAME.newWar([0,1],true));await Z(1500);const n=await rows(H);ok('новая карта у обоих',a!=n&&n==await rows(G));
