@@ -25,6 +25,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sp{flex:1}
 #msg{position:fixed;left:50%;top:66px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);text-align:center;text-wrap:balance;background:rgba(46,51,39,.86);color:#fbf7ea;border-radius:12px;padding:7px 14px;font-weight:700;pointer-events:none;transition:opacity .3s}
 #msg.off{opacity:0}
+#tags b{position:fixed;left:0;top:0;white-space:nowrap;pointer-events:none;background:rgba(46,51,39,.86);color:#fbf7ea;border-radius:9px;padding:3px 10px;font-size:16px}#tags b.g{background:#ffc933;color:#2e3327}#tags b.r{background:#c23a30;color:#fff}
 #cards{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center;pointer-events:none}
 #cards button{pointer-events:auto;flex:1;max-width:84px;min-height:70px;padding:6px 2px;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:14px;box-shadow:0 2px 0 rgba(46,51,39,.25)}
 #cards button{position:relative}#cards b{position:absolute;left:7px;top:3px;font-size:14px;color:#8a5a30}
@@ -99,12 +100,13 @@ dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0 0 14px;text
   <div id="cards"></div>
   <div id="abl"></div>
 </div>
+<div id="tags" aria-hidden="true"></div>
 <div id="msg" class="off" role="status"></div>
 <div id="menu" class="ov">
   <div><h1>Вилы и&nbsp;луки</h1><p>Враги идут жечь деревни. Веди свои отряды, держи волну за волной и собирай артефакты.</p></div>
   <div class="mb"><button id="warB">Бесконечная война</button><button id="coB" class="s">Играть с другом</button><button id="play" class="s">Две миссии</button><button id="fresh" class="s" hidden>Начать миссии заново</button><button id="units" class="s">Бойцы и уровни</button></div>
 </div>
-<div id="pause" class="ov" hidden><div class="card"><h2>Пауза</h2><p>Нажми на отряд, потом на место или на врага. Можно и просто потянуть от отряда пальцем. Одним пальцем двигаешь карту, двумя приближаешь и поворачиваешь.</p><p id="pzC"></p><button id="res">Продолжить</button><button id="again1" class="gh">Начать миссию заново</button><button id="pm" class="gh">В меню</button></div></div>
+<div id="pause" class="ov" hidden><div class="card"><h2>Пауза</h2><p>Нажми на отряд, потом на место или на врага. Можно и просто потянуть от отряда пальцем. Одним пальцем двигаешь карту, двумя приближаешь и поворачиваешь. Бей в бок и в спину, занимай холмы, прячься в лесу.</p><p id="pzC"></p><button id="res">Продолжить</button><button id="again1" class="gh">Начать миссию заново</button><button id="pm" class="gh">В меню</button></div></div>
 <div id="pick" class="ov" hidden><div class="card"><h2 id="pT"></h2><p id="pP"></p><div class="pick"></div></div></div>
 <div id="gal" hidden><div id="gT"></div><div class="gb"><p id="gP"></p><div id="gL"></div><div class="gr2"><button class="bk">В меню</button><button class="go">Бой с людьми</button><button class="go2">Бой с разбойниками</button><button class="go3">Бой с нежитью</button></div></div></div>
 <div id="war" hidden><div id="wH"></div><div id="wB"></div><div id="wI"></div><div id="wA"></div><button id="wQ" class="ic" aria-label="Что значат значки">?</button></div>
@@ -159,6 +161,7 @@ const HERO = [ // cd — перезарядка, far — как далеко д�
   { name: 'Лечебный круг', txt: 'Бойцы в круге лечатся, и в каждый отряд возвращаются павшие.', cd: [28, 25, 22], far: [12, 13, 14], area: [4.6, 5.1, 5.6], time: 7, heal: 9, back: [1, 2, 3], aura: 2.6, soft: 1.6, snd: 'heal' }
 ];
 const VS_RANGED = 1.4;                       // ближники сильнее бьют стрелков, если дошли до них
+const LAND_K = { flank: 1.5, cone: 1.3, turn: 2.2, high: 1.25, step: .7, near: 8, seen: 3, trees: 3, wood: 4.2 }; // местность и фланги: удар в бок и спину (cone — половина переднего сектора, рад; turn — как быстро отряд разворачивает строй, рад/с); удар сверху вниз (step — разница высот, м); near — ближе этого отряд в лесу видно, seen — сколько секунд он виден после выстрела или боя; лес там, где в радиусе wood не меньше trees деревьев
 const SPEAR = { near: 1.75, hold: 3, weak: .4, go: .55 }; // go — сила в наступлении (сильны они только в строю); враг ближе near: hold секунд копейщик ещё колет в полную силу, потом слабеет
 // уровни бойцов: множители силы и подпись. reach и range прибавляются, block — шанс поймать стрелу щитом
 const LV = [
@@ -215,7 +218,7 @@ const MAPS_ALL = [
     houses: [{ x: -11, z: 16, r: .35, w: 4.6, l: 6, c: 0xb9694a }, { x: -14, z: 28, r: 1.35, w: 4.8, l: 6.4, c: 0xc7a45c }, { x: 10, z: 16, r: -.3, w: 4.6, l: 5.6, c: 0xc7a45c }, { x: 14, z: 27, r: 1.75, w: 4.8, l: 6.6, c: 0xb9694a }, { x: -7, z: 38, r: .15, w: 4.6, l: 5.6, c: 0xb9694a }, { x: 6, z: 38, r: 0, w: 5, l: 8, c: 0x6d7f8c, church: 1 }],
     fields: [[29, 34, 16, 14, 1], [-32, 33, 15, 16, 1], [26, -36, 18, 14, 1], [-31, -36, 16, 14, 0]], mill: [36, 17], well: [0, 25], square: [0, 25, 7],
     roads: [[[-14, -100], [-14, -50], [-11, -32], [-12, -24], [-12, -10], [-8, 4], [-1, 14], [0, 25], [0, 33], [0, 60], [4, 100]], [[17, -100], [18, -50], [21, -26], [20, -10], [16, 2], [5, 12], [-1, 14]], [[100, 20], [44, 21], [24, 21], [10, 22], [0, 23]]],
-    groves: [[-22, -27, 5, 12], [5, -33, 6, 16], [39, -21, 5, 11], [-39, 15, 5, 12], [38, -50, 6, 12], [-39, -24, 4, 8], [22, 47, 5, 10], [-19, 47, 5, 9], [-23, 21, 3, 4], [22, 14, 3, 4], [-4, -52, 4, 7], [-40, -50, 5, 9], [38, 45, 4, 5]],
+    woods: [[4, -3.5, 4.6, 9], [-20, 14, 3.6, 6]], groves: [[-22, -27, 5, 12], [5, -33, 6, 16], [39, -21, 5, 11], [-39, 15, 5, 12], [38, -50, 6, 12], [-39, -24, 4, 8], [22, 47, 5, 10], [-19, 47, 5, 9], [-23, 21, 3, 4], [22, 14, 3, 4], [-4, -52, 4, 7], [-40, -50, 5, 9], [38, 45, 4, 5]],
     stacks: [[19, 33], [19.5, 36.5], [-22.5, 36], [15, -31], [-20, 11], [20, 9]], carts: [[-8, 23, .5], [8, 31, 1.2]], barrels: [[-6.5, 18], [-5.8, 18.6], [6, 19], [10.4, 23.4], [-10, 25]],
     spawn: { n: [-13, -55], f: [18, -55] }, start: [[[-10, -3], [15, 1], [0, 9], [6, 2]], [[-4, 5], [8, 7], [-9, 9], [2, 16]]], cam: [0, 2],
     foe: .72, waves: [[['n', 0]], [['n', 0], ['f', 0], ['n', 1]]]
@@ -236,7 +239,7 @@ const MAPS_ALL = [
     houses: [{ x: -11, z: 23, r: .3, w: 4.8, l: 6, c: 0x6d7f8c }, { x: 10, z: 22, r: -.35, w: 4.8, l: 6, c: 0x7a6a5c }, { x: 12, z: 35, r: 1.6, w: 4.8, l: 6.4, c: 0x6d7f8c }, { x: -12, z: 36, r: 1.4, w: 4.8, l: 6, c: 0x7a6a5c }, { x: 0, z: 40, r: 0, w: 5, l: 8, c: 0x6d7f8c, church: 1 }],
     fields: [[27, 40, 12, 11, 0], [-29, 38, 12, 12, 1]], well: [0, 29], square: [0, 28, 6],
     roads: [[[-17, -100], [-17, -48], [-18, -20], [-2, 4], [0, 28]], [[15, -100], [15, -48], [17, -20], [4, 4], [0, 28]], [[-100, 4], [-44, 6], [-27, 14], [0, 24]]],
-    groves: [[-3, -44, 5, 9], [32, -45, 6, 13], [-36, -46, 6, 13], [30, 24, 5, 9], [-24, 27, 4, 6], [24, -2, 3, 3], [20, 47, 4, 7], [-18, 47, 4, 7], [-1, -4, 3, 3]],
+    woods: [[1, -3.5, 4.4, 8], [-31, 1, 4.2, 8]], groves: [[-3, -44, 5, 9], [32, -45, 6, 13], [-36, -46, 6, 13], [30, 24, 5, 9], [-24, 27, 4, 6], [24, -2, 3, 3], [20, 47, 4, 7], [-18, 47, 4, 7], [-1, -4, 3, 3]],
     stacks: [[-21, 40], [20, 38]], carts: [[6, 30, .6]], barrels: [[-7, 25], [6.5, 25], [7, 24.3]], boulders: 60,
     spawn: { n: [-17, -55], f: [15, -55], w: [-42, 5] }, start: [[[-17, -4], [15, -5], [1, 10], [-22, 12]], [[-11, 5], [16, 7], [2, 4], [-3, 14]]], cam: [0, 2],
     foe: 1.15, waves: [[['n', 0], ['f', 0], ['n', 1], ['f', 0]], [['f', 0], ['w', 0], ['n', 0], ['f', 1], ['w', 0], ['n', 1], ['n', 0]]]
@@ -249,7 +252,7 @@ const MAPS_ALL = [
     houses: [{ x: 0, z: 35, r: 0, w: 7, l: 7, c: 0x4f6f94, keep: 1 }, { x: -14, z: 20, r: .4, w: 4.6, l: 6, c: 0xb9694a }, { x: 14, z: 29, r: 1.3, w: 4.6, l: 6, c: 0xc7a45c }, { x: -14, z: 33, r: 1.5, w: 4.8, l: 6.2, c: 0xb9694a }],
     fields: [[36, 34, 13, 17, 1], [-36, 18, 13, 20, 1], [22, -42, 18, 13, 1]], mill: [36, 2], well: [5, 19], square: [0, 20, 7],
     roads: [[[0, -100], [0, -50], [0, -24], [0, -6], [0, 20], [0, 29]], [[-26, -100], [-26, -50], [-25, -24], [-20, -13], [-6, -13], [0, -8]], [[100, 18], [44, 18], [24, 18], [0, 20]]],
-    groves: [[-12, -40, 5, 11], [38, -22, 5, 10], [-40, -6, 4, 8], [40, -52, 5, 9], [-40, -50, 5, 9], [-38, 40, 4, 7], [10, -50, 4, 7]],
+    woods: [[12, -14.5, 4.6, 9], [32, 9, 4.4, 8]], groves: [[-12, -40, 5, 11], [38, -22, 5, 10], [-40, -6, 4, 8], [40, -52, 5, 9], [-40, -50, 5, 9], [-38, 40, 4, 7], [10, -50, 4, 7]],
     stacks: [[27.5, 38], [-28, 24], [18, 14]], carts: [[-7, 26, .4], [8, 25, 1.4]], barrels: [[4, 30], [4.7, 30.6], [-19, 26], [19, 23]],
     spawn: { n: [0, -55], f: [-26, -55], e: [42, 18] }, start: [[[0, -1], [18, 18], [0, 7], [-5, 12]], [[-12, 6], [12, 6], [4, 14], [-5, 18]]], cam: [0, 2],
     foe: .77, waves: [[['n', 0], ['f', 0], ['n', 1]], [['n', 'boss', 1], ['f', 3], ['e', 4]]]
@@ -262,7 +265,7 @@ const MAPS_ALL = [
     ruins: [{ x: -28, z: 9, r: .5, w: 5, l: 5.6, k: 0, t: .07 }, { x: 28, z: 2, r: -.7, w: 5, l: 6, k: 0, t: -.08 }, { x: 25, z: 30, r: -1.2, w: 4.6, l: 5.2, k: 0, t: .06 }, { x: -26, z: 31, r: 1.1, w: 4.6, l: 5.4, k: 0, t: -.06 }, { x: -25, z: -32, r: .5, w: 4.4, l: 4.6, k: 1 }, { x: 14, z: -42, r: -.2, w: 5, l: 5.2, k: 1 }, { x: 34, z: -22, r: -.9, w: 4, l: 4.4, k: 1 }, { x: -13, z: -45, r: .25, w: 6.4, l: 8, k: 2 }],
     yards: [[-19, -18, 4, 3], [20, -23, 5, 3], [-16, 22, 3, 2], [36, 10, 2, 3]], ribs: [[9, -7, .8, 1.05], [-37, -4, 2.4, .9]], piles: [[-5, -12], [13, -14], [-10, -33], [24, 12], [-22, -4], [3, 14], [30, -34]], fires: [[-3.2, -13], [3.2, -15], [-8, -36], [9, -37], [-24, -26], [21, 24], [-22, 14], [3.4, 6]],
     fields: [], square: [0, 31, 6], roads: [[[0, -100], [0, -50], [0, -34], [-7, -22], [0, -8], [0, 10], [0, 30]], [[-100, -6], [-44, -4], [-28, -5], [-10, -6], [0, -2]], [[100, -12], [44, -10], [28, -12], [12, -2], [0, 2]]],
-    groves: [[-28, 0, 6, 7], [10, 0, 5, 3], [27, 13, 6, 8], [-8, -26, 5, 4], [22, -34, 5, 6], [-34, -22, 5, 6], [-20, 38, 5, 5], [32, -2, 5, 5], [6, -48, 5, 4], [-36, -40, 6, 10], [36, -46, 7, 10], [-38, 14, 5, 7], [38, 36, 6, 8], [-38, 42, 6, 8], [14, 44, 5, 5], [-9, -8, 4, 3], [24, -9, 4, 4], [-3, 20, 5, 2], [16, 20, 4, 3], [-30, -8, 6, 5]],
+    woods: [[9, -8, 4.8, 10], [-20, -8, 4.4, 9], [12, 22, 4.4, 9]], groves: [[-28, 0, 6, 7], [10, 0, 5, 3], [27, 13, 6, 8], [-8, -26, 5, 4], [22, -34, 5, 6], [-34, -22, 5, 6], [-20, 38, 5, 5], [32, -2, 5, 5], [6, -48, 5, 4], [-36, -40, 6, 10], [36, -46, 7, 10], [-38, 14, 5, 7], [38, 36, 6, 8], [-38, 42, 6, 8], [14, 44, 5, 5], [-9, -8, 4, 3], [24, -9, 4, 4], [-3, 20, 5, 2], [16, 20, 4, 3], [-30, -8, 6, 5]],
     stacks: [], carts: [[5, 27, .6]], barrels: [[-4.4, 34], [-4.2, 35], [11.4, 31]],
     spawn: { n: [0, -54], f: [-34, -50], w: [-42, -4], e: [42, -10] }, start: [[[0, 14], [-7, 12], [7, 14], [0, 20]], [[-13, 6], [15, 10], [-5, 22], [6, 22]]], cam: [0, 8], lich: [[0, -46], [-33, -28], [30, -40], [-38, 4], [38, -4], [2, -26]],
     foe: .8, waves: []
@@ -318,6 +321,7 @@ function plantTrees() {
     const q = sr(); TREES.push({ x, z, s, k: M.necro ? (q < .24 ? 5 : 4) : q < (M.pine || 0) ? 2 : sr() < .24 ? 1 : 0 });
   };
   for (const [cx, cz, R, n] of M.groves) for (let i = 0; i < n; i++) { const a = sr(0, TAU), r = Math.sqrt(sr()) * R; put(cx + Math.cos(a) * r, cz + Math.sin(a) * r, sr(.85, 1.35)); }
+  const keep = seed; seed = M.seed * 77 + 5; for (const [cx, cz, R, n] of M.woods || []) for (let i = 0, k = 0; i < n * 6 && k < n; i++) { const a = sr(0, TAU), r = Math.sqrt(sr()) * R, l = TREES.length; put(cx + Math.cos(a) * r, cz + Math.sin(a) * r, sr(.85, 1.2)); k += TREES.length - l; } seed = keep; // рощи для засады
   if (F) for (let i = 0; i < 900; i++) { const x = sr(B.x0, B.x1), z = sr(B.z0, B.z1); if (Math.hypot(x - F[0], (z - F[1]) * .85) > F[2] + 2 * Math.sin(x * .5) + sr(0, 3)) put(x, z, sr(.9, 1.45)); }
   for (let i = 0; i < 420; i++) { const x = sr(-64, 64), z = sr(-76, 68); if (x > B.x0 + 1 && x < B.x1 - 1 && z > B.z0 + 1 && z < B.z1 - 1) continue; put(x, z, sr(1, 1.6)); }
 }
@@ -336,6 +340,18 @@ for (let j = 0; j < FL; j++) for (let i = 0; i < FW; i++) {
 }
 for (const t of [...TREES, ...GRAVES]) { const i = Math.floor((t.x - B.x0) * 2), j = Math.floor((t.z - B.z0) * 2); if (i >= 0 && j >= 0 && i < FW && j < FL) fine[j * FW + i] = 1; }
 }
+let cover = null, PEAKS = []; // лес, где отряд не видно, и вершины холмов для вражеских стрелков
+function gridCover() {
+  cover = new Uint8Array(NW * NL); for (const t of TREES) for (let j = Math.floor(t.z - B.z0 - LAND_K.wood); j <= t.z - B.z0 + LAND_K.wood; j++) for (let i = Math.floor(t.x - B.x0 - LAND_K.wood); i <= t.x - B.x0 + LAND_K.wood; i++) if (i >= 0 && j >= 0 && i < NW && j < NL && Math.hypot(B.x0 + i + .5 - t.x, B.z0 + j + .5 - t.z) < LAND_K.wood) cover[j * NW + i]++;
+  for (let j = 0; j < NL; j++) for (let i = 0; i < NW; i++) { const x = B.x0 + i + .5, z = B.z0 + j + .5; cover[j * NW + i] = cover[j * NW + i] >= LAND_K.trees && roadD(x, z) > 2.4 && Math.abs(z - riverZ(x)) > 5 && !inField(x, z) && !houseAt(x, z, 1) ? 1 : 0; }
+  PEAKS = HILLS.filter(h => h[3] > 1.4 && h[3] < 6).map(h => freeNear(h[0], h[1]));
+}
+const inWood = (x, z) => x > B.x0 && x < B.x1 && z > B.z0 && z < B.z1 && cover[nIdx(x, z)] === 1;
+function tight(x, z) { // узкое место: мост, ворота, проход. С двух сторон стена, вода или обрыв
+  if (inWood(x, z)) return false; if (onBridge(x, z)) return true; const free = (a, L) => { for (let d = .5; d <= L; d += .5) if (!walkOK(x + Math.sin(a) * d, z + Math.cos(a) * d)) return d; return 99; };
+  for (let i = 0; i < 4; i++) { const a = i * TAU / 8, w = free(a, 7) + free(a + Math.PI, 7); if (w < 9.5 && free(a + TAU / 4, 5) > 5 && free(a - TAU / 4, 5) > 5) return true; } return false;
+}
+const spotName = (x, z) => inWood(x, z) ? 'Лес: враг не видит' : hv(x, z) > 1.3 && !onBridge(x, z) ? 'Холм: бьём дальше и сильнее' : tight(x, z) ? 'Узкое место: сбоку не зайдут' : '';
 // предметы, в которых застревают стрелы. t: 0 — столб или конус (радиус r0 внизу, r1 вверху), 1 — крона, 2 — коробка (rise — подъём двускатной крыши)
 let OBJ = new Map();
 const okey = (x, z) => Math.floor(x / 2) * 1000 + Math.floor(z / 2);
@@ -501,6 +517,7 @@ function mkGround() {
   for (const h of [...HOUSES, ...RUINS]) { x.save(); x.translate(h.x, h.z); x.rotate(-h.r); x.globalAlpha = .5; x.fillStyle = tn.house; x.fillRect(-h.w / 2 - .8, -h.l / 2 - .8, h.w + 1.6, h.l + 1.6); x.restore(); }
   x.strokeStyle = '#b0a585'; x.lineWidth = 3.4; x.globalAlpha = .6; for (const w of WALLS) { x.beginPath(); x.moveTo(w[0], w[1]); x.lineTo(w[2], w[3]); x.stroke(); }
   for (const t of TREES) { x.globalAlpha = .22; x.fillStyle = tn.shade; x.beginPath(); x.arc(t.x, t.z, 1.9 * t.s, 0, TAU); x.fill(); }
+  x.fillStyle = M.necro ? '#3f3a30' : '#4c6b38'; for (let j = 0; j < NL; j++) for (let i = 0; i < NW; i++) if (cover[j * NW + i]) { x.globalAlpha = .16; x.beginPath(); x.arc(B.x0 + i + .5, B.z0 + j + .5, 1.15, 0, TAU); x.fill(); } x.globalAlpha = 1; // тёмная земля под лесом
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const g = new THREE.PlaneGeometry(GW, GL, 136, 152).rotateX(-Math.PI / 2).translate(0, 0, GZ), p = g.attributes.position, C = [];
   const rock = new THREE.Color(0xb9b5a4), one = new THREE.Color(1, 1, 1), c = new THREE.Color();
@@ -564,7 +581,18 @@ function mkTrees() { // деревья: одна сетка
     else if (t.k) P.push([ic, 0x557848, M4(t.x, y + 3.6 * s, t.z, 0, 0, 0, .85 * s, 2.9 * s, .85 * s), 0x8fae66]);
     else { P.push([ic, c[0], M4(t.x, y + 2.5 * s, t.z, 0, sr(0, 3), 0, 1.5 * s, 1.35 * s, 1.5 * s), c[1]]); const a = sr(0, TAU); P.push([ic, c[0], M4(t.x + Math.cos(a) * s, y + 1.95 * s, t.z + Math.sin(a) * s, 0, 0, 0, .95 * s), c[1]]); crown(t.x + Math.cos(a) * s, y + 1.95 * s, t.z + Math.sin(a) * s, .86 * s, .86 * s); }
   }
-  solid(merge(P), sway(VC(), .022, 1.5));
+  solid(merge(P), seeThrough(sway(VC(), .022, 1.5)));
+}
+const HOLES = Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)); // где кроны редеют, чтобы был виден отряд: x, z, сила
+function seeThrough(m) {
+  const f = m.onBeforeCompile; m.customProgramCacheKey = () => 'crowns'; m.onBeforeCompile = s => { f(s); s.uniforms.uH = { value: HOLES }; s.vertexShader = 'uniform vec3 uH[6];\nvarying float vHole;\n' + s.vertexShader.replace('#include <project_vertex>', `vHole = 0.0; if (position.y > 1.1) for (int i = 0; i < 6; i++) vHole = max(vHole, uH[i].z * (1.0 - smoothstep(3.6, 5.4, distance(position.xz, uH[i].xy))));
+#include <project_vertex>`);
+    s.fragmentShader = 'varying float vHole;\n' + s.fragmentShader.replace('void main() {', 'void main() {\nif (vHole > .02) { vec2 q = mod(floor(gl_FragCoord.xy), 2.0); if (vHole * .9 > (q.x < .5 ? (q.y < .5 ? .1 : .85) : (q.y < .5 ? .6 : .35))) discard; }'); }; return m;
+}
+function mkBushes() { // подлесок показывает, где лес прячет отряд
+  const L = []; for (let j = 0; j < NL; j++) for (let i = 0; i < NW; i++) if (cover[j * NW + i] && sr() < .34) L.push([B.x0 + i + sr(), B.z0 + j + sr(), sr(.75, 1.25)]); while (L.length > 520) L.splice(Math.floor(sr(0, L.length)), 1); if (!L.length) return;
+  const ic = new THREE.IcosahedronGeometry(1, 0), [a, b] = M.necro ? [0x4a4232, 0x857852] : [0x47692f, 0x86a94c], g = merge([[ic, a, M4(0, .2, 0, 0, 0, 0, .46, .4, .46), b], [ic, a, M4(.4, .14, .16, 0, 1, 0, .32, .28, .32), b], [ic, a, M4(-.3, .13, .3, 0, 2, 0, .3, .27, .3), b]]);
+  const m = inst(g, VC(), L.length, false); m.receiveShadow = true; L.forEach(([x, z, s], i) => { dummy.position.set(x, th(x, z), z); dummy.rotation.set(0, sr(0, TAU), 0); dummy.scale.setScalar(s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
 }
 const dummy = new THREE.Object3D(); dummy.rotation.order = 'YXZ';
 const inst = (g, mat, n, dyn = true) => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; if (dyn) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; } (dyn ? scene : world).add(m); return m; };
@@ -661,7 +689,7 @@ function necroVar(v) { // свой Некрополь для каждого ме
   const huts = mix(b.ruins.filter(h => h.k < 2)), at = b.ruins.filter(h => h.k < 2), chapel = b.ruins.find(h => h.k === 2), S = b.spawn, [mist, sky, sun] = [[b.mist, b.sky, b.sun], [0x7f8c84, [0xcfe0d6, 0x6d6c5c, .74], [0xdcebcf, .5]], [0x8a8a96, [0xd3d6ea, 0x6f6568, .76], [0xe2e0f0, .5]]][Math.floor(r(0, 2.999))];
   return { ...b, seed: 91 + v % 1e6, mist, sky, sun, hills: [...J(b.hills.slice(0, 2), 1.6), ...J([mix([[2, -24, 8, 2], [-20, -36, 8, 2.2], [20, -32, 8, 2.2]])[0]], 1.5)].map(([x, z, R, H]) => [x, z, R * r(.92, 1.1), H * r(.85, 1.1)]), tone: { ...b.tone, pools: J(b.tone.pools, 2.5) },
     houses: b.houses.map(h => ({ ...h, x: h.x * k, r: h.r * k })), ruins: [...at.map((p, i) => ({ ...huts[i], x: p.x * k + r(-1.4, 1.4), z: p.z + r(-1.4, 1.4), r: p.r * k + r(-.35, .35) })), { ...chapel, x: chapel.x * k, r: chapel.r * k + r(-.2, .2) }],
-    yards: J(b.yards, 1.4).map(([x, z, n, m]) => [x, z, n + (n > 3 && r() < .5 ? -1 : 0), m + (n === 3 && r() < .5 ? 1 : 0)]), ribs: T3([[...mix([[9, -7], [-9, -11], [12, -2]])[0], r(-1.4, 1.4), 1.05], b.ribs[1]]), piles: J(b.piles, 2.2), fires: X(b.fires), groves: J(b.groves, 3), carts: T3(b.carts), barrels: X(b.barrels),
+    yards: J(b.yards, 1.4).map(([x, z, n, m]) => [x, z, n + (n > 3 && r() < .5 ? -1 : 0), m + (n === 3 && r() < .5 ? 1 : 0)]), ribs: T3([[...mix([[9, -7], [-9, -11], [12, -2]])[0], r(-1.4, 1.4), 1.05], b.ribs[1]]), piles: J(b.piles, 2.2), fires: X(b.fires), groves: J(b.groves, 3), woods: J(b.woods, 1.4), carts: T3(b.carts), barrels: X(b.barrels),
     roads: [b.roads[0], [[-100, -12], [-44, -10], [-28, -12], [-12, -2], [0, 2]], [[100, -6], [44, -4], [28, -5], [10, -6], [0, -2]]].map((l, i) => k > 0 && i ? b.roads[i] : X(l).map(([x, z]) => i ? [x * k, z] : [x, z])),
     spawn: k > 0 ? S : { n: S.n, f: [-S.f[0], S.f[1]], w: [-S.e[0], S.e[1]], e: [-S.w[0], S.w[1]] }, start: b.start.map(X), lich: X(b.lich) };
 }
@@ -672,7 +700,7 @@ function buildWorld(i, v = i === NECRO ? necroSeed() : 0) { // собираем 
     HILLS = M.hills; HOUSES = M.houses.map(h => ({ ...h })); RUINS = (M.ruins || []).map(h => ({ ...h })); FIELDS = M.fields; ROADS = M.roads; WALLS = M.walls || []; MILL = M.mill ? { x: M.mill[0], z: M.mill[1] } : null; WELL = M.well ? { x: M.well[0], z: M.well[1] } : null;
     BR = { x: M.bridge ?? 999, w: 2.3 }; FORD = { x: M.ford ?? 999, w: 5 }; bz = riverZ(BR.x); sails = null;
     scene.background.set(M.mist); scene.fog.color.set(M.mist); document.body.style.background = '#' + scene.background.getHexString(); sun.color.set(M.sun[0]); sun.intensity = M.sun[1]; hemi.color.set(M.sky[0]); hemi.groundColor.set(M.sky[1]); hemi.intensity = M.sky[2];
-    OBJ = new Map(); plantGraves(); plantTrees(); gridFine(); gridNav(); mkGround(); if (M.river) mkWater(); mkProps(); if (M.necro) mkNecro(); if (MILL) mkSails(); mkTrees(); mkGrass(); mkHouses(); gridBeast();
+    OBJ = new Map(); plantGraves(); plantTrees(); gridFine(); gridNav(); gridCover(); mkGround(); if (M.river) mkWater(); mkProps(); if (M.necro) mkNecro(); if (MILL) mkSails(); mkTrees(); mkBushes(); mkGrass(); mkHouses(); gridBeast();
   }
   renderer.shadowMap.needsUpdate = true;
 }
@@ -1162,12 +1190,13 @@ const R = {
   hero: HER.body.map(g => inst(g, clothMat, 4)), plus: HER.plus.map(l => l.map(g => inst(g, clothMat, 4))), legF: inst(HER.legF, clothMat, 8), legH: inst(HER.legH, clothMat, 8), lance: inst(HER.lance, clothMat, 4), hcape: inst(HER.cape, clothMat, 4), eleg: inst(HER.eleg, clothMat, 8), ebow: inst(HER.bowL, clothMat, 4), earm: inst(HER.drawR, clothMat, 4), hfoot: inst(HER.foot, clothMat, 8), staff: inst(HER.staff, clothMat, 4), hhand: inst(HER.hand, clothMat, 4), hring: inst(new THREE.RingGeometry(.5, .57, 28).rotateX(-Math.PI / 2), basic(0xffffff, .9), 8),
   chev: inst(new THREE.ShapeGeometry((() => { const q = new THREE.Shape(); [[-1, -.42], [0, .12], [1, -.42], [1, .02], [0, .56], [-1, .02]].forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); return q; })()).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide }), 40), plusM: inst(merge([[box(.2, .5, .05), 0xffffff], [box(.5, .2, .05), 0xffffff], [box(.13, .43, .08), 0x43c95f], [box(.43, .13, .08), 0x43c95f]]), new THREE.MeshBasicMaterial({ vertexColors: true }), 40),
   club: inst(clubG, fixMat, 90), cleav: inst(cleavG, fixMat, 90), axe: inst(axeG, fixMat, 90), pbow: inst(pbowG, fixMat, 90), rshF: inst(merge(rsh.fix), fixMat, 90), rshC: inst(merge(rsh.cloth), clothMat, 90), warn: inst(new THREE.RingGeometry(.93, 1, 40).rotateX(-Math.PI / 2), basic(0xd8291c, .95), 6), warnIn: inst(new THREE.CircleGeometry(.98, 36).rotateX(-Math.PI / 2), basic(0xd8291c, .38), 6),
+  leaf: inst((() => { const f = k => { const q = new THREE.Shape(); q.moveTo(0, -.95 * k); q.quadraticCurveTo(.95 * k, -.25 * k, 0, .95 * k); q.quadraticCurveTo(-.95 * k, -.25 * k, 0, -.95 * k); return new THREE.ShapeGeometry(q, 8); }; return merge([[f(1.25), 0xffffff], [f(1), 0x3f8a34, M4(0, 0, .02)], [box(.07, 1.3, .01), 0xffffff, M4(0, -.1, .04)]]); })(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), 24),
   blood: inst(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), basic(0x8c2119, .82), 420), arr: inst(arrG, arrM, FN), tail: inst(new THREE.ConeGeometry(.035, 1, 4).rotateX(-Math.PI / 2).translate(0, 0, -.5), basic(0xffffff, .5), 260),
   pole: inst(flagG, fixMat, 40), bann: inst(bannG, bannM, 40), puff: inst(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ emissive: 0x2a2a2a }), 340)
 };
 R.blood.renderOrder = -1; R.mark.renderOrder = R.warn.renderOrder = R.warnIn.renderOrder = 1; R.ring.renderOrder = 2;
 const WHITE = new THREE.Color(1, 1, 1), DYN = [...Object.values(R).flat(2)];
-R.riteIn.renderOrder = 1; R.rite.renderOrder = R.riteUp.renderOrder = 2; const BONY = [...R.skB, R.skL, R.skA, R.skS, R.arB, R.arL, R.arR, ...R.zoB, R.zoH, ...R.zoA, R.zoL, R.ghF, R.ghC, R.ghB, R.ghA, R.liB, R.liS, R.liH, R.riteUp, ...R.hero, ...R.plus.flat(), R.legF, R.legH, R.lance, R.hcape, R.eleg, R.ebow, R.earm, R.hfoot, R.staff, R.hhand, R.hring, R.chev]; R.hring.renderOrder = R.chev.renderOrder = 1;
+R.riteIn.renderOrder = 1; R.rite.renderOrder = R.riteUp.renderOrder = 2; const BONY = [...R.skB, R.skL, R.skA, R.skS, R.arB, R.arL, R.arR, ...R.zoB, R.zoH, ...R.zoA, R.zoL, R.ghF, R.ghC, R.ghB, R.ghA, R.liB, R.liS, R.liH, R.riteUp, ...R.hero, ...R.plus.flat(), R.legF, R.legH, R.lance, R.hcape, R.eleg, R.ebow, R.earm, R.hfoot, R.staff, R.hhand, R.hring, R.chev, R.leaf]; R.hring.renderOrder = R.chev.renderOrder = 1;
 for (const m of [...BONY, ...R.cloth, ...R.gC, ...R.wolf, R.bann, R.puff, R.mark, R.tail, R.cape, R.penn, R.rshC, ...R.shC]) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
 const VIOLET = new THREE.Color(0xc070e6), GREEN = new THREE.Color(0x5dff86), GOLD = new THREE.Color(0xffc933), TEAM = [new THREE.Color(0x4f86bd), new THREE.Color(0xb8443a), new THREE.Color(0xa050c0)], TEAMF = [new THREE.Color(0x3a72b0), new THREE.Color(0xc23a30), new THREE.Color(0x9440b8)];
 
@@ -1214,7 +1243,7 @@ function mkSquad(team, type, x, z, n, boss, lv = team ? 0 : lvl[type], ref = nul
   for (let i = 0; i < n; i++) { const [a, b] = slotPos(s, i); const p = walkOK(a, b) ? [a, b] : [x, z]; mkMan(s, p[0] + rnd(-.1, .1), p[1] + rnd(-.1, .1), !i, !i && boss); }
   reslot(s); squads.push(s); return s;
 }
-function clearAll() { gusts = []; zaps = []; fxq = []; zones = []; pluses = []; aimS = aimP = null; squads = []; men = []; corpses = []; arrows = []; puffs = []; marks = []; warns = []; rites = []; blood = []; sel = drag = null; queue = []; for (const h of HOUSES) { h.hp = 100; h.fire = 0; h.roof.visible = true; h.walls.material.color.set(0xffffff); h.roof.material.color.set(0xffffff); } renderer.shadowMap.needsUpdate = true; }
+function clearAll() { tags = []; gusts = []; zaps = []; fxq = []; zones = []; pluses = []; aimS = aimP = null; squads = []; men = []; corpses = []; arrows = []; puffs = []; marks = []; warns = []; rites = []; blood = []; sel = drag = null; queue = []; for (const h of HOUSES) { h.hp = 100; h.fire = 0; h.roof.visible = true; h.walls.material.color.set(0xffffff); h.roof.material.color.set(0xffffff); } renderer.shadowMap.needsUpdate = true; }
 const SAVE = 'vil-camp', load = () => { try { const v = JSON.parse(localStorage.getItem(SAVE)); if (!v || !v.roster || !(v.mi >= 0)) return null; v.mi = Math.min(v.mi, MAPS.length - 1); return v; } catch (e) { return null; } };
 const store = v => { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch (e) {} };
 function place(types, refs = []) { const n = [0, 0]; for (const [i, t] of types.entries()) { const q = UNIT[t].ranged ? 1 : 0, [a, b] = M.start[q][n[q]++ % M.start[q].length], [x, z] = freeNear(a, b, (p, q) => alive(0).every(o => Math.hypot(o.x - p, o.z - q) > gap())); const s = mkSquad(0, t, x, z, 0, undefined, refs[i] ? lvOf(own(refs[i]))[t] : undefined, refs[i]); [s.cx, s.cz] = center(s); } }
@@ -1233,7 +1262,7 @@ function goTo(s, x, z, mode = 'move') { const p = UNIT[s.type].ghost ? [[x, z]] 
 function order(s, x, z, far) { // far — приказ друга, пришёл по сети
   [x, z] = freeNear(x, z, (a, b) => squads.every(o => o === s || o.team || Math.hypot((o.dest ? o.dest[0] : o.x) - a, (o.dest ? o.dest[1] : o.z) - b) > gap()));
   if (!goTo(s, x, z)) return; s.dest = [x, z]; s.foe = null; const p = s.path, q = p.length > 1 ? p[p.length - 2] : [s.x, s.z], h = Math.atan2(x - q[0], z - q[1]);
-  if (view()) { net.msg({ t: 'o', s: s.nid, x: +x.toFixed(2), z: +z.toFixed(2) }); s.path = []; s.dest = null; s.mode = 'idle'; } if (far) return; for (let i = 0; i < Math.max(1, s.men.length); i++) { const [a, b] = slotPos(s, i, x, z, h); marks.push({ x: a, z: b, t: 0, d: 1.3, c: 0xffffff }); } play('order'); if (hint === 1) { hint = 2; say('Отлично! Лучников ставь на холмы, а селян у моста и брода', 5); }
+  if (view()) { net.msg({ t: 'o', s: s.nid, x: +x.toFixed(2), z: +z.toFixed(2) }); s.path = []; s.dest = null; s.mode = 'idle'; } if (far) return; for (let i = 0; i < Math.max(1, s.men.length); i++) { const [a, b] = slotPos(s, i, x, z, h); marks.push({ x: a, z: b, t: 0, d: 1.3, c: 0xffffff }); } { const n = spotName(x, z); if (n) tag(n, x, z, '', 1.8); } play('order'); if (hint === 1) { hint = 2; say('Отлично! Лучников ставь на холмы, а селян у моста и брода', 5); }
 }
 function orderAttack(s, foe, far) { if (view()) net.msg({ t: 'a', s: s.nid, f: foe.nid }); else { s.foe = foe; s.mode = 'attack'; s.think = 0; s.path = []; s.dest = null; } if (far) return; for (const m of foe.men) marks.push({ m, t: 0, d: 1, c: 0xff6a55 }); play('order'); if (hint === 1) hint = 2; }
 function select(s) { if (s && aimS) aimOff(); sel = s; if (s) { play('pick'); if (hint === 0) hint = 1; if (hint === 1) say('Покажи, куда идти, или нажми на врага', 99); } else if (hint === 1) hint = 0; cards(); }
@@ -1279,7 +1308,13 @@ function onKill(s, m) { // отряд s убил врага: кубок и ро�
   if (f.fury && !(T < (s.furyT || 0))) { s.furyT = T + FX.furyCd; s.cheer = Math.max(s.cheer || 0, FX.fury); cheerFx(s); }
 }
 function fxe(k, x, z, x2 = x, z2 = z) { if (net && net.host) { fxq.push({ n: fxN = (fxN + 1) & 63, T, k, x, z, x2, z2 }); if (fxq.length > 12) fxq.shift(); } showFx(k, x, z, x2, z2); }
-function showFx(k, x, z, x2, z2) { // k: 0 — волна клинка, 1 — молния
+let tags = []; const tag = (s, x, z, c, d) => { tags = tags.filter(o => Math.hypot(o.x - x, o.z - z) > 1.5); tags.push({ s, x, z, c, d, t: 0 }); if (tags.length > 6) tags.shift(); }; // короткие надписи на поле
+function drawTags(rdt) {
+  const P = $('#tags'), L = phase === 'fight' || phase === 'rest' ? tags.filter(o => (o.t += rdt) < o.d) : []; tags = L.slice(); if (drag && !drag.foe && drag.spot) L.push({ s: drag.spot, x: drag.end[0], z: drag.end[1], c: '', t: .2, d: 9 });
+  while (P.children.length < L.length) P.append(document.createElement('b')); [...P.children].forEach((e, i) => { const o = L[i]; e.hidden = !o; if (!o) return; if (e.textContent !== o.s) e.textContent = o.s; e.className = o.c; const [x, y] = proj(o.x, hv(o.x, o.z) + 3, o.z), w = e.offsetWidth / 2 + 6; e.style.transform = `translate(${clamp(x, w, Math.max(w, W - w))}px,${Math.max(110, y - 14 - (o.c ? o.t * 14 : 0))}px) translate(-50%,-100%)`; e.style.opacity = clamp((o.d - o.t) * 4, 0, 1); });
+}
+function showFx(k, x, z, x2, z2) { // k: 0 — волна клинка, 1 — молния, 2 и 3 — удар в спину по врагу и по своим
+  if (k > 1) { tag(k === 2 ? 'В спину!' : 'Нас бьют в спину!', x, z, k === 2 ? 'g' : 'r', 1.5); if (k === 3 && !stats.fl) { stats.fl = 1; say('Отряд обошли! Прикрой его соседом или встань в узком месте', 4); } return; }
   if (k) { zaps.push({ x, z, x2, z2, y: hv(x, z) + 1.1, y2: hv(x2, z2) + 1.1, t: 0, q: rnd(0, 99) }); puff(x2, hv(x2, z2) + 1.1, z2, 0xd6f6ff, 5, 2.2, .07, .35, 1.6); play('zap', .08); return; }
   gusts.push({ x, z, t: 0 }); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; if (puffs.length < 330) puffs.push({ x: x + Math.sin(a) * .7, y: hv(x, z) + .35, z: z + Math.cos(a) * .7, vx: Math.sin(a) * 5, vz: Math.cos(a) * 5, vy: 1, r: rnd(.13, .22), t: 0, d: .45, c: new THREE.Color(i % 3 ? 0xeaf7ff : 0xffe27a) }); } play('storm', .12);
   if (view()) for (const m of men) if (m.team && !big(m) && Math.hypot(m.x - x, m.z - z) < FX.stormR) m.air = 1;
@@ -1412,14 +1447,43 @@ const rangeTo = (s, x, z) => UNIT[s.type].range + (s.L.range || 0) + s.A.rng + c
 const center = s => { let x = 0, z = 0; for (const m of s.men) { x += m.x; z += m.z; } return [x / s.men.length, z / s.men.length]; };
 const nearSquad = (s, x, z, R2, ok) => { let b = null, bd = R2; for (const o of squads) if (o.team !== s.team && (!ok || ok(o))) { const d = Math.hypot(o.cx - x, o.cz - z); if (d < bd) { bd = d; b = o; } } return b; };
 
+// ───────── Местность и фланги ─────────
+const infantry = t => { const u = UNIT[t]; return !u.ranged && !u.hero && !u.giant && !u.beast && !u.ghost && !u.lich; }; // у кого есть строй, который можно обойти
+const sees = (a, o) => !o.hid || UNIT[a.type].beast || Math.hypot(o.cx - a.cx, o.cz - a.cz) < LAND_K.near; // волки чуют и в лесу
+const toward = (a, b) => Math.atan2(b.cx - a.cx, b.cz - a.cz);
+function front(s, dt, busy) { // куда повёрнут строй: на того, с кем уже бьётся, и разворачивается он не сразу
+  s.vis = busy ? LAND_K.seen : Math.max(0, (s.vis || 0) - dt); s.hid = !(s.vis > 0) && !UNIT[s.type].giant && !UNIT[s.type].lich && inWood(s.cx, s.cz); // людоед и лич слишком велики для кустов
+  if (!infantry(s.type)) return;
+  const far = o => Math.hypot(o.cx - s.cx, o.cz - s.cz); if (!busy) s.side = null; if (!busy || s.pin && (!s.pin.men.length || far(s.pin) > 8)) s.pin = null; if (busy && !s.pin) s.pin = nearSquad(s, s.cx, s.cz, 10);
+  let a = s.h, v = 5; const f = s.pin || (!s.path.length || s.mode === 'attack' ? nearSquad(s, s.cx, s.cz, 14, o => sees(s, o)) : null); if (f) { if (far(f) < 1.2) return; a = toward(s, f); v = LAND_K.turn; }
+  s.fr = s.fr === undefined ? a : s.fr + clamp(wrap(a - s.fr), -v * dt, v * dt);
+}
+const behind = (s, o) => o.fr !== undefined && s.cx !== undefined && infantry(o.type) && Math.hypot(s.cx - o.cx, s.cz - o.cz) > 1.2 && Math.abs(wrap(toward(o, s) - o.fr)) > LAND_K.cone;
+function flanked(s, o) { // s бьёт отряд o в бок или в спину. Кто зашёл сбоку, пока враг связан боем с другим, тот бьёт в спину до конца схватки: в толчее стороны уже не разобрать
+  if (s.side === o && o.pin && o.pin !== s) return true; const b = behind(s, o); if (b && o.pin && o.pin !== s) s.side = o; return b;
+}
+function flankFx(o) { // надпись над отрядом, которого бьют в спину
+  if (T - (o.flT ?? -9) < 6) return; o.flT = T; fxe(o.team ? 2 : 3, o.cx, o.cz);
+}
+function sidePath(s, f, d) { // враг уже связан боем с другим отрядом: заходим сбоку, если крюк недолгий
+  if (d > 5 && d < 26 && infantry(f.type) && !UNIT[s.type].ranged && !UNIT[s.type].giant && f.pin && f.pin !== s && f.fr !== undefined && !behind(s, f)) {
+    const q = Math.sign(wrap(toward(f, s) - f.fr)) || 1; for (const k of [q, -q]) { const a = f.fr + k * 1.9, x = f.cx + Math.sin(a) * 5, z = f.cz + Math.cos(a) * 5; if (!navOK(x, z)) continue; const p = findPath(s.x, s.z, x, z); let len = 0, o = [s.x, s.z]; for (const e of p) { len += Math.hypot(e[0] - o[0], e[1] - o[1]); o = e; } if (p.length && len < d * 1.4 + 7) return [...p, [f.cx, f.cz]]; }
+  }
+  return findPath(s.x, s.z, f.cx, f.cz);
+}
+function peakFor(s, f) { // вражеские стрелки занимают холм, если с него достанут до цели
+  let b = null, bd = 15; for (const [x, z] of PEAKS) { const d = Math.hypot(x - s.x, z - s.z), e = Math.hypot(x - f.cx, z - f.cz); if (d < bd && d > 2 && e > 7 && e < UNIT[s.type].range + 2 && hv(x, z) - hv(s.x, s.z) > 1 && !squads.some(o => o !== s && o.cx !== undefined && (Math.hypot(o.cx - x, o.cz - z) < 5 || o.perch && o.perch[0] === x))) { bd = d; b = [x, z]; } }
+  return b;
+}
+
 function stepSquad(s, dt) {
   if (s.own && !s.own.men.length && (s.doom = (s.doom ?? .4) - dt) <= 0) { for (const m of s.men.slice()) { m.eth = false; hurt(m, 1e4, rnd(-1, 1), rnd(-1, 1), 1); } return; } // лич погиб, его скелеты рассыпаются
-  const u = UNIT[s.type], arch = u.ranged; s.hitT -= dt; s.alarm = (s.alarm || 0) - dt; [s.cx, s.cz] = center(s); s.think -= dt;
+  const u = UNIT[s.type], arch = u.ranged; s.hitT -= dt; s.alarm = (s.alarm || 0) - dt; [s.cx, s.cz] = center(s); s.think -= dt; front(s, dt, s.men.some(m => m.melee));
   if (u.lich) return lichStep(s, dt);
   if (u.hero) { s.abl = Math.max(0, s.abl - dt); if (s.dash) return dashStep(s, dt); const m = s.men[0]; if (!s.path.length && m.hp < m.hp0 && !m.foe && !nearSquad(s, s.cx, s.cz, 20) && housesUp().some(q => Math.hypot(q.x - s.x, q.z - s.z) < (phase === 'rest' ? 70 : 14))) m.hp = Math.min(m.hp0, m.hp + m.hp0 * dt * .05); } // у домов герой отдыхает
   if (u.beast) { if (s.rage > 0) s.rage -= dt; if (u.alpha) howl(s, dt); if (s.flee !== undefined) { s.flee += dt; if (s.flee > 18 || Object.values(M.spawn).some(q => Math.hypot(q[0] - s.x, q[1] - s.z) < 4)) return vanish(s); if (!s.path.length && s.think <= 0) { s.think = 1; scatter(s, s.flee); } } }
   if (s.team && s.think <= 0 && s.flee === undefined) { // враг сам решает, куда идти
-    s.think = rnd(.5, .9); const f = u.beast || u.ghost ? nearSquad(s, s.cx, s.cz, 400, o => UNIT[o.type].ranged) || nearSquad(s, s.cx, s.cz, 400) : u.undead ? nearSquad(s, s.cx, s.cz, 400) : nearSquad(s, s.cx, s.cz, !housesUp().length ? 400 : arch ? 24 : 12);
+    s.think = rnd(.5, .9); const ok = o => sees(s, o), any = R => nearSquad(s, s.cx, s.cz, R, ok) || (R > 99 ? nearSquad(s, s.cx, s.cz, R) : null), f = u.beast || u.ghost ? nearSquad(s, s.cx, s.cz, 400, o => UNIT[o.type].ranged && ok(o)) || any(400) : u.undead ? any(400) : any(!housesUp().length ? 400 : arch ? 24 : 12);
     if (f) { if (s.foe !== f || s.mode !== 'attack') { s.foe = f; s.mode = 'attack'; s.path = []; } s.house = null; }
     else if (!s.house || s.house.hp <= 0 || s.mode === 'attack' || (s.mode === 'idle' && Math.hypot(s.x - s.house.x, s.z - s.house.z) > 8)) { s.foe = null; s.house = housesUp().sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; if (s.house) goTo(s, ...s.house.door, 'raid'); }
   }
@@ -1428,7 +1492,8 @@ function stepSquad(s, dt) {
     else {
       const f = s.foe, d = Math.hypot(f.cx - s.x, f.cz - s.z), stop = arch && s.team && quiet > 40 ? 1.2 : arch ? rangeTo(s, f.cx, f.cz) * .92 * clamp(1.45 - (s.miss || 0) * .15, .1, 1) : s.type === 3 ? 2.9 : 1.4;
       const wait = s.type === POACH && d < 30 && (s.t0 || 0) < 14 && squads.some(g => g.team && !UNIT[g.type].ranged && g.cx !== undefined && Math.hypot(g.cx - s.x, g.cz - s.z) < 15 && Math.hypot(g.cx - f.cx, g.cz - f.cz) > d - 3); s.t0 = wait ? (s.t0 || 0) + dt : Math.max(0, (s.t0 || 0) - dt * .3); // браконьеры пропускают пехоту вперёд
-      s.rp = (s.rp || 0) - dt; if (d < stop || wait) s.path = []; else if (s.rp <= 0) { s.rp = .5 + d * .03; s.path = u.ghost ? [[f.cx, f.cz]] : u.beast ? asBeast(true, () => wolfPath(s, f, d)) : findPath(s.x, s.z, f.cx, f.cz); }
+      s.rp = (s.rp || 0) - dt; if (arch && s.team && s.look !== f) { s.look = f; s.perch = peakFor(s, f); s.perT = 9; if (s.perch) s.path = findPath(s.x, s.z, ...s.perch); }
+      if (s.perch && ((s.perT -= dt) < 0 || !s.path.length || s.men.some(m => m.melee))) { s.perch = null; s.rp = 0; } if (s.perch) { /* идут на холм */ } else if (d < stop || wait) s.path = []; else if (s.rp <= 0) { s.rp = .5 + d * .03; s.path = u.ghost ? [[f.cx, f.cz]] : u.beast ? asBeast(true, () => wolfPath(s, f, d)) : sidePath(s, f, d); }
     }
   }
   if (s.path.length) {
@@ -1439,16 +1504,16 @@ function stepSquad(s, dt) {
     if (d - st < .12) { s.path.shift(); if (!s.path.length && s.mode !== 'attack') { s.mode = 'idle'; s.dest = null; } }
   }
   if (s.type === 3) { // копейщики встают лицом к угрозе и выставляют копья
-    const f = s.path.length ? null : nearSquad(s, s.x, s.z, 15); s.still = s.path.length ? 0 : (s.still || 0) + dt; if (f && (f.cx - s.x) ** 2 + (f.cz - s.z) ** 2 > 4) s.h += wrap(Math.atan2(f.cx - s.x, f.cz - s.z) - s.h) * Math.min(1, dt * 2.6);
+    const f = s.path.length ? null : s.pin || nearSquad(s, s.x, s.z, 15, o => sees(s, o)); s.still = s.path.length ? 0 : (s.still || 0) + dt; if (f && (f.cx - s.x) ** 2 + (f.cz - s.z) ** 2 > 4) s.h += wrap(Math.atan2(f.cx - s.x, f.cz - s.z) - s.h) * Math.min(1, dt * 2.6);
   }
   if (arch) { // залп: натянули и отпустили почти вместе
-    const still = !s.path.length && Math.hypot(s.cx - s.x, s.cz - s.z) < 1.6, ok = o => { if (!(Math.hypot(o.cx - s.x, o.cz - s.z) < rangeTo(s, o.cx, o.cz)) || UNIT[o.type].ghost && o.men.every(m => m.eth)) return false; const c = s.arcs.get(o); if (c && c[1] > T) return c[0]; const l = squadArc(s, o); s.arcs.set(o, [l, T + .5]); return l; };
+    const still = !s.path.length && Math.hypot(s.cx - s.x, s.cz - s.z) < 1.6, ok = o => { if (!sees(s, o) || !(Math.hypot(o.cx - s.x, o.cz - s.z) < rangeTo(s, o.cx, o.cz)) || UNIT[o.type].ghost && o.men.every(m => m.eth)) return false; const c = s.arcs.get(o); if (c && c[1] > T) return c[0]; const l = squadArc(s, o); s.arcs.set(o, [l, T + .5]); return l; };
     let f = still ? (s.foe && s.foe.men.length && ok(s.foe) ? s.foe : nearSquad(s, s.x, s.z, 40, ok)) : null; if (f && s.arcs.has(f)) s.lob = s.arcs.get(f)[0] || s.lob; if (still && !f && s.mode === 'attack') s.miss = (s.miss || 0) + dt * 2; s.aimAt = f;
     if (!f) { s.st = 0; if (s.type === 4) s.shot = Math.max(.5, s.shot - (still ? dt : 0)); else s.shot = Math.max(s.shot, .25); } else {
       s.h += wrap(Math.atan2(f.cx - s.x, f.cz - s.z) - s.h) * Math.min(1, dt * 4); s.shot -= dt * (s.men.some(m => m.melee) ? .5 : 1) * hits(s); // враг вплотную — перезарядка вдвое дольше
      
       if (s.shot <= 0 && !s.st) { s.st = 1; for (const m of s.men) m.rel = u.draw + rnd(0, s.type === 4 ? .45 : .28); }
-      if (s.st) { let left = 0; for (const m of s.men) { if (!(m.rel > 0)) continue; if (m.melee && Math.random() < .5) { m.rel = 0; continue; } m.rel -= dt; m.draw = clamp(1 - (m.rel - .1) / u.draw, 0, 1); if (m.rel <= 0) { m.draw = 0; shoot(m, f.men[(Math.random() * f.men.length) | 0]); } else left++; } if (!left) { s.st = 0; s.miss = (s.miss || 0) + 1; s.shot = u.reload * rnd(.9, 1.15); } }
+      if (s.st) { let left = 0; for (const m of s.men) { if (!(m.rel > 0)) continue; if (m.melee && Math.random() < .5) { m.rel = 0; continue; } m.rel -= dt; m.draw = clamp(1 - (m.rel - .1) / u.draw, 0, 1); if (m.rel <= 0) { m.draw = 0; s.vis = LAND_K.seen; shoot(m, f.men[(Math.random() * f.men.length) | 0]); } else left++; } if (!left) { s.st = 0; s.miss = (s.miss || 0) + 1; s.shot = u.reload * rnd(.9, 1.15); } }
     }
   }
   if (s.team && s.house && s.house.hp > 0 && s.mode === 'idle') { // поджог
@@ -1499,8 +1564,9 @@ function stepMan(m, dt) {
       if (spear && vu.beast && !weak) { dmg *= PACK.vsSpear; if (m.brace > .6) v.held = .3; } // копья останавливают зверя
       if (spear) dmg *= weak ? SPEAR.weak : go ? SPEAR.go : v.vx * vx + v.vz * vz < -1.2 * d ? 1.7 : 1; // сам набежал на копьё — больнее
       if (vu.ranged && !u.ranged) dmg *= VS_RANGED; if (u.vsKnight && v.type === 2) dmg *= u.vsKnight; const fx = s.A.fx; if (fx.exec && v.hp < v.hp0 * .5) dmg *= FX.exec; if (fx.slay && (vu.beast || big(v))) dmg *= FX.slay; if (fx.shove) push *= FX.shove; if (fx.revolt) dmg *= 1 + FX.revolt * rev(s); if (v.giant) { dmg *= u.vsGiant || 1; if (spear && !weak && m.brace > .6) v.held = .8; } // копья останавливают великана
-      if (!u.ranged && !vu.ranged && !v.giant && !vu.beast && !(v.weak > .5) && v.foe && v.atk < .1 && Math.random() < (v.type === 2 || v.type === AXE ? .36 : .28)) { v.par = 1; m.defl = 1; v.pN = (v.pN || 0) + 1; m.dN = (m.dN || 0) + 1; v.cd = Math.min(v.cd, .3); const k = push * .45 * (v.boss ? .25 : v.lead ? .55 : 1); v.kx += vx / d * k; v.kz += vz / d * k; puff((m.x + v.x) / 2, hv(v.x, v.z) + 1.1, (m.z + v.z) / 2, 0xffe9a8, 4, 1.6, .06, .25); play(u.beast ? 'wood' : v.type === 2 || m.type > 1 ? 'clang' : 'fork', .05); }
-      else { touch(v, s, m.L.dmg); hurt(v, dmg, vx, vz, push, s); if (v.s.A.fx.thorn && !u.ranged) { hurt(m, dmg * FX.thorn, -vx, -vz, 1, v.s); if (m.hp <= 0) return; } }
+      const back = !u.ranged && flanked(s, v.s); if (back) dmg *= LAND_K.flank; if (!u.ranged && hv(s.cx, s.cz) - hv(v.s.cx, v.s.cz) > LAND_K.step) dmg *= LAND_K.high;
+      if (!back && !u.ranged && !vu.ranged && !v.giant && !vu.beast && !(v.weak > .5) && v.foe && v.atk < .1 && Math.random() < (v.type === 2 || v.type === AXE ? .36 : .28)) { v.par = 1; m.defl = 1; v.pN = (v.pN || 0) + 1; m.dN = (m.dN || 0) + 1; v.cd = Math.min(v.cd, .3); const k = push * .45 * (v.boss ? .25 : v.lead ? .55 : 1); v.kx += vx / d * k; v.kz += vz / d * k; puff((m.x + v.x) / 2, hv(v.x, v.z) + 1.1, (m.z + v.z) / 2, 0xffe9a8, 4, 1.6, .06, .25); play(u.beast ? 'wood' : v.type === 2 || m.type > 1 ? 'clang' : 'fork', .05); }
+      else { if (back) { flankFx(v.s); puff(v.x, hv(v.x, v.z) + 1.2, v.z, v.team ? 0xffd24a : 0xff5a3c, 3, 2.2, .1, .35); } touch(v, s, m.L.dmg); hurt(v, dmg, vx, vz, push, s); if (v.s.A.fx.thorn && !u.ranged) { hurt(m, dmg * FX.thorn, -vx, -vz, 1, v.s); if (m.hp <= 0) return; } }
       if (fx.storm && (m.stN = (m.stN || 0) + 1) % FX.storm === 0) gust(m, v, s);
     }
   }
@@ -1784,6 +1850,18 @@ function drawAim() {
   const [x, z] = aimAt(aimS, ...g); if (aimS.type !== ROLAND) return disc(x, z, H.area[aimS.lv], aimS.type === ELZA ? 0xffb52e : 0xffe27a);
   const c = chargeLine(m, x, z), bad = c.len < 3, len = Math.max(c.len, 2); for (let d = 1.4; d < len + .5; d += .95) { const X = m.x + Math.sin(c.h) * d, Z = m.z + Math.cos(c.h) * d, e = .3; cmp(mL, X, hv(X, Z) + .2, Z, -Math.atan2(hv(X + Math.sin(c.h) * e, Z + Math.cos(c.h) * e) - hv(X - Math.sin(c.h) * e, Z - Math.cos(c.h) * e), e * 2), c.h, 0, HERO[0].wide, 1, d + .95 >= len + .5 ? 1.7 : 1); put(R.chev, mL, bad ? cc.set(0xff6a55) : GOLD); }
 }
+const BACKS = Array.from({ length: 10 }, () => { // красная дуга за спиной вражеского отряда: сюда бить больнее
+  const n = 25, g = new THREE.BufferGeometry(), I = []; for (let i = 0; i < n - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff4a34, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.visible = false; m.renderOrder = 1; scene.add(m); return m; });
+function drawLand(rdt) {
+  const on = phase === 'fight' || phase === 'rest', who = (drag && drag.s || sel), L = on && who && !UNIT[who.type].ranged ? squads.filter(o => o.team && o.men.length && o.fr !== undefined && infantry(o.type) && o.cx !== undefined).sort((a, b) => Math.hypot(a.cx - who.x, a.cz - who.z) - Math.hypot(b.cx - who.x, b.cz - who.z)) : [];
+  BACKS.forEach((m, i) => { const o = L[i]; m.visible = !!o; if (!o) return; const p = m.geometry.attributes.position; for (let k = 0; k < 25; k++) { const a = o.fr + lerp(LAND_K.cone, TAU - LAND_K.cone, k / 24), w = .5 * Math.sin(Math.PI * k / 24) + .12; for (const j of [0, 1]) { const R = 3 + j * w, x = o.cx + Math.sin(a) * R, z = o.cz + Math.cos(a) * R; p.setXYZ(k * 2 + j, x, Math.max(hv(x, z), WATER) + .15, z); } } p.needsUpdate = true; });
+  const H = []; if (on) for (const s of squads) if (s.men.length && s.cx !== undefined) {
+    const w = inWood(s.cx, s.cz); s.hole = clamp((s.hole || 0) + (w ? rdt : -rdt) * 4, 0, 1); if (s.hole > 0) H.push([s.cx, s.cz, s.hole, s.team]);
+    if (s.hid) { gm.compose(gp.set(s.cx, hv(s.cx, s.cz) + 4 + Math.sin(uT.value * 2.4) * .12, s.cz), camera.quaternion, gs.setScalar(clamp(dist / 88, .9, 1.5))); put(R.leaf, gm, s.team ? cc.set(0xff9a6a) : WHITE); }
+  }
+  if (drag && drag.spot && inWood(...drag.end)) H.unshift([...drag.end, 1, -1]); H.sort((a, b) => a[3] - b[3]); HOLES.forEach((h, i) => { const q = H[i]; if (q) h.set(q[0] + Math.sin(yaw) * 1.4, q[1] + Math.cos(yaw) * 1.4, q[2]); else h.z = 0; });
+}
 function dots(path, x, z, col) { let px = x, pz = z, acc = 0; for (const [a, b] of path) { const d = Math.hypot(a - px, b - pz); for (; acc < d; acc += 1.3) { const X = lerp(px, a, acc / d), Z = lerp(pz, b, acc / d); cmp(mL, X, hv(X, Z) + .16, Z, 0, 0, 0, .42); put(R.mark, mL, col); } acc -= d; px = a; pz = b; } }
 const mTail = new THREE.Matrix4().makeScale(2.2, 2.2, 1);
 function draw(rdt) {
@@ -1797,7 +1875,7 @@ function draw(rdt) {
   for (let i = marks.length - 1; i >= 0; i--) { const k = marks[i]; k.t += rdt; if (k.t > k.d || (k.m && k.m.hp <= 0)) { marks.splice(i, 1); continue; } const t = k.t / k.d, x = k.m ? k.m.x : k.x, z = k.m ? k.m.z : k.z; cmp(mL, x, hv(x, z) + .15, z, 0, 0, 0, (k.m ? 1.7 : 1) * (1 - t * t)); put(R.mark, mL, cc.set(k.c)); }
   for (let i = warns.length - 1; i >= 0; i--) { const k = warns[i]; k.t += rdt * ts * (paused ? 0 : 1); if (k.t > GIANT.wind + .12 || k.m.hp <= 0) { warns.splice(i, 1); continue; } const y = Math.max(hv(k.x, k.z), hv(k.x + 1.4, k.z), hv(k.x - 1.4, k.z), hv(k.x, k.z + 1.4), hv(k.x, k.z - 1.4)) + .14; cmp(mL, k.x, y, k.z, 0, 0, 0, GIANT.area); put(R.warn, mL); cmp(mL, k.x, y + .02, k.z, 0, 0, 0, GIANT.area * Math.min(1, k.t / GIANT.wind)); put(R.warnIn, mL); }
   for (const r of rites) { let y = 0; for (let i = 0; i < 8; i++) y = Math.max(y, hv(r.x + Math.sin(i * .785) * 1.7, r.z + Math.cos(i * .785) * 1.7)); const q = Math.min(1, r.t * 3) * clamp((RITE.time + .6 - r.t) / .6, 0, 1); cmp(mL, r.x, y + .12, r.z, 0, r.t * .7, 0, 2.1 * q); put(R.rite, mL); cmp(mL, r.x, y + .1, r.z, 0, 0, 0, 2.1 * q); put(R.riteIn, mL); if (r.done) continue; cmp(mL, r.x, y, r.z, 0, 0, 0, 2 * q, .4 + 1.6 * Math.min(1, r.t / RITE.time), 2 * q); put(R.riteUp, mL, WHITE); }
-  drawAim();
+  drawAim(); drawLand(rdt); drawTags(rdt);
   if (sel && sel.path.length) dots(sel.path, sel.x, sel.z, WHITE);
   if (drag && drag.path) { dots(drag.path, drag.s.x, drag.s.z, drag.foe ? cc.set(0xff6a55) : WHITE); const e = drag.path[drag.path.length - 1]; if (e && !drag.foe) for (let i = 0; i < drag.s.men.length; i++) { const [a, b] = slotPos(drag.s, i, e[0], e[1], 0); cmp(mL, a, hv(a, b) + .15, b, 0, 0, 0, .9); put(R.mark, mL, WHITE); } }
   for (const b of blood) { const g = Math.min(1, b.t * 5) * clamp((b.d - b.t) / 3, 0, 1); if (g > 0) { cmp(mL, b.x, b.y, b.z, b.rx, b.a, b.rz, b.r * g, 1, b.r * b.q * g); put(R.blood, mL); } }
@@ -1862,7 +1940,7 @@ function abls() {
     b.onpointercancel = () => { p0 = null; aimOff(); }; b.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !(s.abl > 0)) aimS === s ? aimOff() : aimOn(s); }; }); }
   [...E.children].forEach((b, i) => { const s = L[i], c = Math.max(0, s.abl || 0), t = c ? String(Math.ceil(c)) : ''; b.className = (aimS === s ? 'on ' : '') + (c ? 'wait' : ''); b.style.setProperty('--p', (100 - c / heroCd(s) * 100).toFixed(0) + '%'); if (b.lastChild.textContent !== t) b.lastChild.textContent = t; });
 }
-function updDrag(now) { if (!drag || (!now && (drag.t -= 1) > 0)) return; drag.t = 5; const foe = pickSquad(drag.px, drag.py, 1), g = foe ? [foe.cx, foe.cz] : pickGround(drag.px, drag.py); drag.foe = foe; if (g) { drag.to = g; drag.path = findPath(drag.s.x, drag.s.z, ...g); } }
+function updDrag(now) { if (!drag || (!now && (drag.t -= 1) > 0)) return; drag.t = 5; const foe = pickSquad(drag.px, drag.py, 1), g = foe ? [foe.cx, foe.cz] : pickGround(drag.px, drag.py); drag.foe = foe; if (g) { drag.to = g; drag.path = findPath(drag.s.x, drag.s.z, ...g); const e = drag.path[drag.path.length - 1]; drag.end = e; drag.spot = e && !foe ? spotName(...e) : ''; } }
 
 // ───────── Интерфейс ─────────
 const ICON = [
@@ -1915,6 +1993,7 @@ const LAUR = FI('<g fill="#5d8f2f" stroke="#38601a" stroke-width="1.200"><path d
 const QM = FI('<path d="M12 13q1-9 9-9t8 8q0 5-5 7-4 2-4 7" fill="none" stroke="#8a4fa8" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="34" r="3.300" fill="#8a4fa8"/>'), BANN = FI('<path d="M10 37V4" stroke="#6f5238" stroke-width="3.500" stroke-linecap="round"/><path d="M12 5h23l-6 8 6 8H12z" fill="#3f73a8"/><path d="M29 26v12m-6-6h12" stroke="#4d8a3a" stroke-width="4" stroke-linecap="round"/>');
 const SKULL = FI('<circle cx="20" cy="20" r="19" fill="#b0392f"/><path d="M9 18q0-11 11-11t11 11q0 6-4 8v5H13v-5q-4-2-4-8z" fill="#fff"/><circle cx="15.500" cy="18.500" r="3" fill="#b0392f"/><circle cx="24.500" cy="18.500" r="3" fill="#b0392f"/>');
 const SWAP = FI('<path d="M2 19 14 8l12 11h-3v15H5V19z" fill="#f3e3c0" stroke="#6f4a2c" stroke-width="2" stroke-linejoin="round"/><path d="M1 19.500 14 7.500l13 12" fill="none" stroke="#b9543a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 34v-9h6v9z" fill="#7d5a3c"/><path d="M30 37V21h-6l8.500-11L41 21h-5v16z" transform="translate(-2)" fill="#3fa33a" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/>');
+const FLANK = FI('<circle cx="20" cy="17" r="8" fill="#c23a30"/><path d="M20 3v8m-4-4 4-4 4 4" fill="none" stroke="#8b8f7a" stroke-width="3"/><path d="M5 19a15 15 0 0 0 30 0" fill="none" stroke="#ff6a50" stroke-width="4" stroke-linecap="round"/><path d="M20 39V28m-5 5 5-6 5 6" fill="none" stroke="#24507c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'), TERR = FI('<path d="M1 35q9-23 19-13 6 7 19 13z" fill="#94aa61" stroke="#5f7a35" stroke-width="2"/><path d="M29 27V16" stroke="#7a5c40" stroke-width="3"/><circle cx="29" cy="11" r="8" fill="#4f7a37"/><path d="M12 19V5l8 3-8 3" fill="#3f73a8" stroke="#24507c" stroke-width="2"/>');
 const TENT = FI('<path d="M20 6 2 36h36z" fill="#5f8fbd" stroke="#24507c" stroke-width="2" stroke-linejoin="round"/><path d="M20 14 12 36h16z" fill="#f3e3c0"/><path d="M20 8V1" stroke="#6f5238" stroke-width="2.500"/><path d="M13 37 28 19m-1 18L12 19" stroke="#4a4f52" stroke-width="3.500" stroke-linecap="round"/><path d="m12 30 6 5m10-5-6 5" stroke="#c08a22" stroke-width="3" stroke-linecap="round"/>');
 const KEY = FI('<circle cx="12" cy="20" r="8" fill="none" stroke="#c08a22" stroke-width="5"/><path d="M20 20h17m-5 0v8m-6-8v6" stroke="#c08a22" stroke-width="5" stroke-linecap="round"/>'), BACK = FI('<path d="M24 7 11 20l13 13" fill="none" stroke="#6b6a55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'), FLAG = FI('<path d="M9 38V4" stroke="#6f5238" stroke-width="4" stroke-linecap="round"/><path d="M11 5h26l-7 8 7 8H11z" fill="#a050c0" stroke="#fff" stroke-width="2"/>');
 const PAWN = FI('<path d="M20 26V2" stroke="#6f5238" stroke-width="2.500"/><path d="M21 2h15l-4 5 4 5H21z" fill="#3f73a8" stroke="#24507c"/><path d="M10 37q0-5 5-6 1-4 1-7h8q0 3 1 7 5 1 5 6z" fill="#f6f1e1" stroke="#3a4a5c" stroke-width="2"/><circle cx="20" cy="19" r="6.500" fill="#f6f1e1" stroke="#3a4a5c" stroke-width="2"/>');
@@ -2473,7 +2552,7 @@ function stepView(dt) { // у друга бой не считается зано
     if (m.pins) for (const p of m.pins) p.t += dt; if (m.shp) { for (const p of m.shp) p.t += dt; if (m.shp[0] && m.shp[0].t > LIE + FADE) m.shp.shift(); }
     if (m.giant && m.hitAt > 0 && (m.hitAt -= dt) <= 0) { const [x, z] = m.slam; puff(x, hv(x, z) + .3, z, 0xcbb892, 22, 3.4, .42, .8, 1.6); play('slam'); if (Math.hypot(x - tx, z - tz) < dist * .5) shake = .45; }
   }
-  for (const s of squads) { s.hitT -= dt; if (s.men.length) [s.cx, s.cz] = center(s); } for (const s of squads) if (s.abl > 0) s.abl = Math.max(0, s.abl - dt); stepArrows(dt); stepRites(dt); stepZones(dt); stepFx(dt); if (phase === 'rest' && !net.hold) restT = Math.max(0, restT - dt);
+  for (const s of squads) { s.hitT -= dt; if (s.men.length) [s.cx, s.cz] = center(s); } for (const s of squads) if (s.men.length) { if (s.drawn) s.vis = LAND_K.seen; front(s, dt, s.men.some(m => m.fl & 1) && !!nearSquad(s, s.cx, s.cz, 4.5, o => o.cx !== undefined)); } for (const s of squads) if (s.abl > 0) s.abl = Math.max(0, s.abl - dt); stepArrows(dt); stepRites(dt); stepZones(dt); stepFx(dt); if (phase === 'rest' && !net.hold) restT = Math.max(0, restT - dt);
 }
 
 // ───────── Меню игры вдвоём ─────────
@@ -2512,6 +2591,8 @@ const HELP = [
   [() => STAR, 'Очко навыков', 'За очки поднимают уровень бойцов. Копи их и трать в тренировочном лагере.'],
   [() => LAUR, 'Слава', 'Поход начинают селяне и лучники. За каждую победу дают славу, за руины и логово вожака больше. Нажми на венок вверху карты и выбери, кого открыть: рыцарей, копейщиков или арбалетчиков. Каждый следующий вид дороже, а в новом походе всё сначала.'],
   [() => ICON[ROLAND], 'Герой-командир', 'Герой ходит один и слушается, как отряд. Круглая кнопка справа включает его способность: нажми её и покажи место на поле. Если герой упадёт, следующий бой он начнёт с половиной здоровья.'],
+  [() => FLANK, 'Удар в спину', 'Отряд держит строй лицом к тому, с кем бьётся. Удар в бок и в спину в полтора раза сильнее, и его не отбить. Свяжи врага одним отрядом и ударь вторым. Выбери отряд, и красная дуга покажет спину врага. Враги тоже обходят.'],
+  [() => TERR, 'Холм, лес и мост', 'С холма стреляют дальше, а пехота бьёт сильнее. Отряд в лесу не видно, пока враг не подойдёт или пока сам не нападёт, только волки его чуют. На мосту и в воротах отряд не обойти, там хороши копейщики.'],
   [() => TENT, 'Тренировочный лагерь', 'Победи здесь и сможешь потратить очки навыков на уровни отрядов. В других местах прокачки нет. Лагерь встречается дважды на пути к каждому вожаку.'],
   [() => QM, 'Артефакт', 'Сокровище лежит в руинах, и стерегут его мёртвые. Их больше, чем врагов в других местах. После победы откроются три карточки, взять можно одну вещь. Каждая подойдёт кому-то из твоих отрядов. Отряд носит две вещи, но только одно оружие.'],
   [() => AIC.bow4, 'Редкость вещей', 'Белое свечение: обычная. Синее: редкая, прибавка больше. Фиолетовое: эпическая, со своим свойством. Жёлтое: легендарная, меняет весь бой. Легендарные выпадают очень редко, чаще у вожаков и лича, отряд носит только одну. Все вещи можно попробовать: меню, «Бойцы и уровни», «Артефакты».'],
@@ -2552,7 +2633,7 @@ function boot(d) {
 const hot = window.claude && window.claude.hot; // при обновлении игры бой продолжается с начала текущей волны
 if (hot && hot.snapshot) hot.snapshot(() => !trial && !war && (phase === 'rest' || phase === 'fight') ? { mi, up, lvl, roster, wave, stats, squads: alive(0).map(s => [s.type, s.x, s.z, s.men.length]), houses: HOUSES.map(h => h.hp) } : {});
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.GAME = { navOK, dropOdds, wearers, fits, rollArts, dress, artSum, FX, get galArts() { return galArts; }, set trArts(v) { trArts = v; }, get gusts() { return gusts; }, get zaps() { return zaps; }, artPick, fxe, HERO, hurt, walkOK, camera, R, cast, aimOn, get zones() { return zones; }, get aimS() { return aimS; }, heroAsk, hero(o, t) { war.heroes[o] = mkHero(t, o); $('#pick').hidden = true; heroOpen = false; mapArmy(); drawMap(); }, set galH(v) { galH = v; }, hv, hitObj, get T() { return T; }, W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, necroVar, buildWorld, get M() { return M; }, get mapV() { return mapV; }, findPath, unpack, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, campCard, openMap, squadCard, swapAhead, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get rites() { return rites; }, get corpses() { return corpses; }, tryOut: k => tryOut(k)(), lichTo, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
+window.GAME = { LAND_K, front, flanked, inWood, tight, spotName, sidePath, peakFor, get cover() { return cover; }, get PEAKS() { return PEAKS; }, get tags() { return tags; }, set drag(v) { drag = v; }, updDrag, clearTags() { tags = []; }, navOK, dropOdds, wearers, fits, rollArts, dress, artSum, FX, get galArts() { return galArts; }, set trArts(v) { trArts = v; }, get gusts() { return gusts; }, get zaps() { return zaps; }, artPick, fxe, HERO, hurt, walkOK, camera, R, cast, aimOn, get zones() { return zones; }, get aimS() { return aimS; }, heroAsk, hero(o, t) { war.heroes[o] = mkHero(t, o); $('#pick').hidden = true; heroOpen = false; mapArmy(); drawMap(); }, set galH(v) { galH = v; }, hv, hitObj, get T() { return T; }, W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, get wHint() { return wHint; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, necroVar, buildWorld, get M() { return M; }, get mapV() { return mapV; }, findPath, unpack, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, campCard, openMap, squadCard, swapAhead, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get rites() { return rites; }, get corpses() { return corpses; }, tryOut: k => tryOut(k)(), lichTo, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
 }
 </script>
 </body>
