@@ -1,0 +1,15 @@
+// вещи горной стражи вдвоём: друг надевает пояс и три вещи, жмёт камень, видит разбитый шлем и расколотый щит. NORTC=1, рядом broker.js
+const{pair,snap}=require('./co.js');(async()=>{const{b,H,G}=await pair();const Z=ms=>new Promise(r=>setTimeout(r,ms)),btn=(p,t)=>p.click(`button:has-text("${t}"):visible`),ph=(p,x)=>p.waitForFunction(x=>GAME.info.phase==x,x,{polling:80,timeout:30000});
+await btn(H,'Играть с другом');await btn(H,'Создать комнату');await H.waitForSelector('.code');const code=await H.textContent('.code');await btn(G,'Играть с другом');await btn(G,'Войти по коду');await G.fill('#net input',code);await G.click('#net button');
+await ph(H,'map');await ph(G,'map');await Promise.all([H,G].map(p=>p.waitForFunction(()=>GAME.war.heroes[0]&&GAME.war.heroes[1],0,{polling:80})));await Z(400);
+await H.evaluate(()=>{const w=GAME.war;w.army.push({t:2,arts:['mace','dshield'],dead:false,o:1},{t:2,arts:['daxe','dhelm'],dead:false,o:0});w.bag=['dbelt','drune','dboots'];GAME.openMap()});await Z(700);
+const gi=await G.evaluate(()=>GAME.war.army.findIndex(a=>a.o&&a.t==2)),g1=await G.evaluate(()=>GAME.war.army.findIndex(a=>a.o&&a.t==0));
+await G.evaluate(([i,j])=>{GAME.net.msg({t:'act',i,k:'on',v:'dboots'});GAME.net.msg({t:'act',i,k:'on',v:'dbelt'});GAME.net.msg({t:'act',i:j,k:'on',v:'drune'})},[gi,g1]);await Z(900);await G.evaluate(i=>GAME.squadCard(i),gi);await Z(200);await snap(G,'dc1.jpg');await G.click('#sqd [data-a=ok]');
+const ar=p=>p.evaluate(()=>JSON.stringify([GAME.war.army.map(a=>a.o+':'+a.t+':'+a.arts),GAME.war.bag]));const x=await ar(H),y=await ar(G);console.log(x,x===y?'same':'DIFF '+y);
+await H.evaluate(()=>{const w=GAME.war,c=w.rows[w.row][w.col].to[0],q=w.rows[w.row+1][c];q.k='coin';delete q.ws;q.w=[[7,0],[7,0]];q.fac='b';GAME.warGo(c)});await ph(H,'rest');await ph(G,'rest');await Z(300);
+await G.evaluate(()=>GAME.net.msg({t:'rdy'}));await H.click('#go');await ph(G,'fight');await Z(500);
+console.log('у друга',await G.evaluate(()=>GAME.squads.filter(s=>!s.team).map(s=>s.type+'/'+s.wa+'/'+Object.keys(s.A.fx)+'/'+s.men.length).join(' ')));
+await G.evaluate(()=>{const s=GAME.squads.find(s=>s.A.fx.rock);GAME.dwarfUse(s,'rock')});await Z(900);const rk=p=>p.evaluate(()=>{const s=GAME.squads.find(s=>s.A.fx.rock);return [+(s.rockT||0).toFixed(1),Math.round(s.rockCd||0)]});console.log('камень хозяин/друг',await rk(H),await rk(G));
+await H.evaluate(()=>{setInterval(()=>{const s=GAME.squads.find(s=>s.wa==='daxe'),e=GAME.squads.find(s=>s.team);if(s&&e&&s.foe!==e)GAME.orderAttack(s,e);if(s)for(const m of s.men)if(m.hp>5&&!m.hb)m.hp=5},200)});
+let a;for(let i=0;i<50;i++){await Z(400);a=await Promise.all([H,G].map(p=>p.evaluate(()=>[GAME.men.filter(m=>m.hb).length,GAME.men.filter(m=>m.noSh).length])));if(a[1][0]>1&&a[1][1]>1)break}console.log('шлемов/щитов разбито хозяин, друг',JSON.stringify(a));await snap(G,'dc2.jpg');const cnt=p=>p.evaluate(()=>GAME.squads.map(s=>s.nid+':'+s.men.length).sort().join(' '));console.log(await cnt(H),'|',await cnt(G));
+await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,700));process.exit(1)})

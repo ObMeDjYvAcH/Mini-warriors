@@ -1,0 +1,20 @@
+// кнопка способности на карточке героя: выбор, прицел, отмена, приказ бежать, перезарядка, размеры. cards.js [герой 0-2] [ширина] [высота]
+const {open,snap}=require('./run.js');const K=+process.argv[2]||0,VW=+process.argv[3]||390,VH=+process.argv[4]||780;(async()=>{const{b,p}=await open(VW,VH,1);p.setDefaultTimeout(6000);let bad=0;
+const ok=(n,x,i='')=>{if(!x)bad++;console.log(x?'ok ':'BAD',n,i)};const fr=n=>p.evaluate(n=>{for(let i=0;i<n;i++)GAME.tick(.033)},n);const st=()=>p.evaluate(()=>({vis:!document.querySelector('#abl').hidden,sel:GAME.info.sel?GAME.info.sel.type:-1,aim:!!GAME.aimS,cls:document.querySelector('#abl button')?.className,on:document.querySelector('#cards .hr').className,abl:GAME.squads.find(s=>s.type>15).abl,sg:document.querySelector('#cards .sg').innerText,n:document.querySelectorAll('#cards .sg').length}));
+await p.evaluate(k=>{GAME.galH=k;GAME.tryOut('b');document.querySelector('#go').click()},K);await fr(30);
+await p.evaluate(()=>{const S=GAME.squads.find(s=>s.type>15),m=S.men[0];GAME.cam(m.x,m.z-3,45)});await fr(4);const u=`${K}-${VW}`;
+let s=await st();ok('не выбран: кнопки нет, знак только у героя',!s.vis&&s.n===1,JSON.stringify(s));await snap(p,`cd${u}-1.jpg`);
+await p.tap('#cards button:nth-child(3)');await fr(4);s=await st();ok('обычный отряд без кнопки',!s.vis&&s.sel>=0,s.sel);
+await p.tap('#cards .hr');await fr(4);s=await st();ok('карточка: герой выбран, кнопка есть',s.vis&&s.sel>15&&!s.aim);await snap(p,`cd${u}-2.jpg`);
+const g=await p.evaluate(()=>{const r=q=>{const a=document.querySelector(q).getBoundingClientRect();return[a.left,a.top,a.right,a.bottom].map(Math.round)};return{b:r('#abl button'),box:r('#abl'),c:r('#cards button:not(.on)')}});ok('кнопка не меньше 60, до карточек не меньше 16, вся на экране',g.b[2]-g.b[0]>=60&&g.b[3]-g.b[1]>=60&&g.c[1]-g.b[3]>=16&&g.box[0]>=0&&g.box[2]<=VW&&g.box[1]>=0,JSON.stringify(g));
+await p.tap('#cards .hr');await fr(4);s=await st();ok('ещё раз по карточке: закрылась',!s.vis&&s.sel===-1);
+await p.tap('#cards .hr');await p.tap('#abl button');await fr(4);s=await st();ok('кнопка: прицел, карточка раскрыта',s.vis&&s.aim&&/on/.test(s.cls)&&/on/.test(s.on));
+await p.tap('#abl button');await fr(4);s=await st();ok('отмена: снова выбран',s.vis&&!s.aim&&s.sel>15);
+await p.tap('#abl button');await p.tap('#cards button:nth-child(3)');await fr(4);s=await st();ok('другая карточка снимает прицел',!s.aim&&!s.vis&&s.sel>=0&&s.sel<16);
+await p.tap('#cards .hr');await fr(20);const pt=await p.evaluate(()=>{const m=GAME.squads.find(s=>s.type>15).men[0];GAME.cam(m.x,m.z-3,45);GAME.shot();return GAME.proj(m.x,GAME.hv(m.x,m.z-7),m.z-7)});const at=await p.evaluate(([x,y])=>document.elementFromPoint(x,y).tagName,pt);
+await p.touchscreen.tap(...pt);await fr(6);s=await st();const go=await p.evaluate(()=>{const q=GAME.squads.find(s=>s.type>15);return !!(q.dest||q.path.length)});ok('выбран и нажато поле: бежит, способность цела',go&&!s.abl&&!s.vis,at);
+await p.tap('#cards .hr');await p.tap('#abl button');await p.touchscreen.tap(...pt);await fr(3);s=await st();ok('прицел и нажато поле: сработало',s.abl>10&&!s.aim&&!s.vis&&+s.sg>10,s.sg);await snap(p,`cd${u}-3.jpg`);
+await fr(50);await p.tap('#cards .hr');await p.tap('#abl button');await fr(3);s=await st();ok('перезарядка: кнопка серая, прицела нет',s.vis&&!s.aim&&/wait/.test(s.cls),await p.textContent('#msg'));await snap(p,`cd${u}-4.jpg`);
+await p.evaluate(()=>{GAME.squads.find(s=>s.type>15).abl=0});await fr(4);const r=await p.locator('#abl button').boundingBox();await p.mouse.move(r.x+30,r.y+30);await p.mouse.down();await p.mouse.move(pt[0],pt[1],{steps:4});await fr(2);await p.mouse.up();await fr(3);s=await st();ok('потянул от кнопки на поле: сработало',s.abl>10&&!s.vis);
+await p.tap('#cards .hr');await p.evaluate(()=>{const q=GAME.squads.find(s=>s.type>15);GAME.hurt(q.men[0],9999,0,1)});await fr(6);ok('герой пал: кнопка ушла',await p.evaluate(()=>document.querySelector('#abl').hidden&&!document.querySelector('#cards .sg')));
+console.log(bad?`ПЛОХО: ${bad}`:'всё хорошо');await b.close();process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.slice(0,600));process.exit(1)})

@@ -1,0 +1,7 @@
+// карты гномов: дороги, застревание, цена, картинки. dmaps.js [карта 5-7|0 все]
+const {open,snap}=require('./run.js');const K=+process.argv[2]?[+process.argv[2]]:[5,6,7];(async()=>{const{b,p}=await open(390,780,1);let bad=0;const ok=(n,x,i='')=>{if(!x)bad++;console.log(x?'ok ':'BAD',n,i)};
+for(const m of K){const r=await p.evaluate(m=>{const G=GAME;G.gallery();G.showType(9);G.galMap=m;const t=performance.now();G.tryOut(true);const load=performance.now()-t,M=G.M,o={name:M.name,load:load|0,start:G.squads.map(s=>[s.type,s.x.toFixed(0),s.z.toFixed(0)].join(':')).join(' ')};
+const pts=[...M.start[0],...M.start[1],...M.houses.map(h=>[h.x,h.z])];let n=0,all=0;for(const w in M.spawn)for(const q of pts){all++;const f=G.findPath(...M.spawn[w],...q);const e=f[f.length-1];if(e&&Math.hypot(e[0]-q[0],e[1]-q[1])<6)n++}o.ways=n+'/'+all;
+let t0=performance.now(),s=0;for(let i=0;i<200000;i++)s+=G.hv((i*7919%800)/10-40,(i*104729%1000)/10-54);o.hv=((performance.now()-t0)/200).toFixed(2)+' мкс';
+const c=performance.now();for(let i=0;i<300;i++)G.step(1/30);o.step=((performance.now()-c)/300).toFixed(2);G.shot();o.draw=G.info.calls+' '+G.info.tris;return o},m);console.log(JSON.stringify(r));ok('дороги',r.ways.split('/')[0]===r.ways.split('/')[1]);await snap(p,`dm${m}.jpg`)}
+if(K.length>1)console.log("замок и некрополь, загрузка",await p.evaluate(()=>[3,4].map(i=>{const t=performance.now();GAME.buildWorld(i);return performance.now()-t|0}).join()));console.log(bad?'ПЛОХО '+bad:'всё хорошо');await b.close()})()
