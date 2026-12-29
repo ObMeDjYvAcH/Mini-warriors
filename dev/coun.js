@@ -1,5 +1,5 @@
 // вдвоём: нежить на Некрополе, лагерь, новый поход с новой картой
-const{pair,snap}=require('./co.js');(async()=>{let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok ':'BAD',n,x)};const{b,H,G}=await pair();const btn=(p,t)=>p.click(`button:has-text("${t}"):visible`),Z=ms=>new Promise(r=>setTimeout(r,ms));
+const{pair,snap,yes}=require('./co.js');(async()=>{let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok ':'BAD',n,x)};const{b,H,G}=await pair();const btn=(p,t)=>p.click(`button:has-text("${t}"):visible`),Z=ms=>new Promise(r=>setTimeout(r,ms));
 await btn(H,'Играть с другом');await btn(H,'Создать комнату');await H.waitForSelector('.code');const code=await H.textContent('.code');await btn(G,'Играть с другом');await btn(G,'Войти по коду');await G.fill('#net input',code);await G.click('#net button');
 const both=ph=>Promise.all([H,G].map(p=>p.waitForFunction(x=>GAME.info.phase==x,ph,{polling:80,timeout:40000})));await both('map');
 const rows=p=>p.evaluate(()=>JSON.stringify(Object.values(GAME.war.rows).map(r=>r.map(q=>q&&[q.k,q.fac||'b',q.map,q.w||q.ws,q.to||[]]))));
@@ -17,7 +17,7 @@ await H.evaluate(()=>{for(const s of GAME.squads)if(s.team)for(const m of s.men)
 await H.waitForSelector('#pick:not([hidden]) .pick button',{timeout:60000});const S=await G.evaluate(()=>SEEN);console.log(JSON.stringify(S));
 for(const k of['круг','вид11','встаёт11','зомби встал','прозрачное','плотное','колдует','полоска лича','зелёная стрела'])ok('друг видит: '+k,S[k]>0);ok('без лишнего',!S.NaN&&!S['командир-скелет']);
 const cn=await H.textContent('#pP');ok('без монет за дома',!/дома целы/.test(cn),cn);// лагерь
-await H.evaluate(()=>{const w=GAME.war;w.pts=w.p2=2;w.coins=34;w.rows[w.row][w.col].k='train'});await H.click('#pick .take');await both('map');await Z(1500);ok('лагерь открылся у обоих',await H.isVisible('#sqd [data-a=up]')&&await G.isVisible('#sqd [data-a=up]'));await snap(G,'u4.jpg');
+await H.evaluate(()=>{const w=GAME.war;w.pts=w.p2=2;w.coins=34;w.rows[w.row][w.col].k='train'});await Z(2600);await H.click('#pick .pick button');await G.click('#pick .pick button');await yes(H,G);await both('map');await Z(1500);ok('лагерь открылся у обоих',await H.isVisible('#sqd [data-a=up]')&&await G.isVisible('#sqd [data-a=up]'));await snap(G,'u4.jpg');
 const l0=await H.evaluate(()=>GAME.war.lvl2.join());await G.click('#sqd [data-a=up]:not([disabled]):not([data-i="101"])');await Z(1200);ok('друг потратил звезду',await H.evaluate(()=>GAME.war.lvl2.join())!=l0&&await H.evaluate(()=>GAME.war.p2==1)&&await G.evaluate(()=>GAME.war.p2==1),await H.evaluate(()=>JSON.stringify([GAME.war.lvl,GAME.war.lvl2,GAME.war.pts,GAME.war.p2])));
 await G.click('#sqd [data-a=pt]');await Z(1200);ok('друг купил звезду',await H.evaluate(()=>GAME.war.p2==2&&GAME.war.coins==6));
 // новый поход: другая карта у обоих
