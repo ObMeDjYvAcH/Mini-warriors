@@ -3353,7 +3353,7 @@ const RELAY = window.TEST_RELAY || ['wss://broker.emqx.io:8084/mqtt', 'wss://bro
 const loadLib = (src, name) => window[name] ? Promise.resolve(true) : new Promise(ok => { const e = document.createElement('script'); e.src = src; e.onload = () => ok(!!window[name]); e.onerror = () => { e.remove(); ok(false); }; document.head.append(e); });
 // Два пути сразу, как в игре про танки: прямой телефон — телефон (WebRTC через PeerJS) и запасной через общедоступный сервер MQTT,
 // потому что мобильные сети часто не пускают прямой. Пакеты могут теряться, повторяться и обгонять друг друга: mkNet это переживает.
-function openChannel(code, onData, isHost) {
+function openChannel(code, onData, isHost, mine) { // mine — код точно наш: сервер ещё помнит прежнее соединение, открываемся через запасной путь, прямой подключится позже
   const links = new Map(), relays = [], topic = 'vily-i-luki/9/' + code + '/', id = ROOM + code; let shut = false, peer = null, via = null, inAt = -1e9, relayT = 0, relayUp = 0, noPeer = false, nextDial = 0, wait = 1500, opened = false, dialing = 0;
   const got = d => { if (!shut && d && typeof d === 'object') onData([d]); }, now = () => performance.now(), live = () => [...links.values()].filter(c => c.open), publish = (c, d) => c.publish(topic + (isHost ? 'g' : 'h'), JSON.stringify(d));
   const wire = c => { links.set(c.connectionId, c); c.on('open', () => { wait = 1500; }); c.on('data', d => { inAt = now(); noPeer = false; got(d); }); const off = () => links.delete(c.connectionId); c.on('close', off); c.on('error', off); };
@@ -3380,7 +3380,7 @@ function openChannel(code, onData, isHost) {
       if (shut) return; let p; try { p = peer = isHost ? new Peer(id) : new Peer(); } catch (e) { peerOff = true; return check(); }
       p.on('open', () => { yes(); nextDial = 0; dial(); }); if (isHost) p.on('connection', wire);
       p.on('disconnected', () => setTimeout(() => { if (!shut && !p.destroyed && p.disconnected) p.reconnect(); }, 1000)); p.on('close', () => { if (!shut) setTimeout(mkPeer, 4000); });
-      p.on('error', e => { if (e.type === 'unavailable-id' && isHost && !opened) return bad('taken'); if (e.type === 'peer-unavailable') { noPeer = true; nextDial = Math.min(nextDial, now() + wait); return; } peerOff = true; check(); });
+      p.on('error', e => { if (e.type === 'unavailable-id' && isHost && !opened && !mine) return bad('taken'); if (e.type === 'peer-unavailable') { noPeer = true; nextDial = Math.min(nextDial, now() + wait); return; } peerOff = true; check(); });
     };
     loadLib(PEERJS, 'Peer').then(y => { if (y) mkPeer(); else { peerOff = noPeer = true; check(); } });
     loadLib(MQTT, 'mqtt').then(y => {
@@ -3551,8 +3551,8 @@ const NOROOM = 'Комната не открылась. Проверь инте�
 async function host(save) {
   $('#pick').hidden = true; let live = true; netCard('Создаём комнату', 'Секунду…', [['Отмена', () => { live = false; leaveNet(); hideNet(); }]]);
   const old = save && /^\d{4}$/.test(save.code) ? save.code : null; // после обновления страницы комната открывается с прежним кодом
-  for (let k = 0; k < (old ? 8 : 4) && live; k++) {
-    if (old && k && k < 4) await new Promise(r => setTimeout(r, 2500)); if (!live) return; const L = mkNet(true, old && k < 4 ? old : String(1000 + (Math.random() * 9000 | 0))); try { L.ch = await openChannel(L.code, d => { if (net === L) L.data(d); }, true); } catch (e) { if (e.message === 'taken') continue; break; }
+  for (let k = 0; k < (old ? 6 : 4) && live; k++) {
+    if (old && k) await new Promise(r => setTimeout(r, 2500)); if (!live) return; const L = mkNet(true, old || String(1000 + (Math.random() * 9000 | 0))); try { L.ch = await openChannel(L.code, d => { if (net === L) L.data(d); }, true, old && k > 1); } catch (e) { if (e.message === 'taken' || old && live) continue; break; }
     if (!live) return L.ch.close(); L.save = save; net = L; netCard('Комната готова', 'Отправь другу ссылку или скажи код. Поход начнётся, как только он войдёт.', [['Отправить ссылку другу', () => shareRoom(L.code)], ['Отмена', () => { leaveNet(); hideNet(); }]], L.code); return;
   }
   if (live) netCard('Не получилось', NOROOM, [['В меню', hideNet]]);
