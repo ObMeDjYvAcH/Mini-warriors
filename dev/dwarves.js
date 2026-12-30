@@ -5,7 +5,7 @@ await p.evaluate(()=>{GAME.gallery();GAME.showType(9)});await fr(60);await snap(
 await p.evaluate(()=>{GAME.tryOut(true)});await fr(5);
 ok('войско',await p.evaluate(()=>GAME.squads.map(s=>s.type).join()==='19,20,19,21,22,16'));
 const S='GAME.squads.find(s=>s.type===19)';await p.evaluate(`{const s=${S};GAME.cam(s.x,s.z-2,38)}`);
-await p.tap('#cards button:has(.sg):not(.hr)');await fr(4);const B=await p.$$eval('#abl button',l=>l.map(e=>{const r=e.getBoundingClientRect();return[e.innerText.trim(),r.left|0,r.right|0,r.top|0]}));ok('две кнопки на экране',B.length===2&&B.every(q=>q[1]>=0&&q[2]<=VW),JSON.stringify(B));
+await p.tap('#cards button:has(.sg):not(.hr)');await fr(4);const B=await p.$$eval('#abl button',l=>l.map(e=>{const r=e.getBoundingClientRect();return[e.innerText.trim(),r.left|0,r.right|0,r.top|0]}));ok('четыре кнопки на экране',B.length===4&&B.every(q=>q[1]>=0&&q[2]<=VW),JSON.stringify(B));
 await snap(p,`d${VW}-1.jpg`);const id=await p.evaluate(()=>GAME.info.sel.id);await p.tap('#abl button:nth-child(1)');await p.evaluate(()=>{for(let i=0;i<60;i++)GAME.step(.033)});await fr(4);
 ok('стена сомкнулась',await p.evaluate(id=>GAME.squads.find(s=>s.id===id).wall===1,id));await p.tap('#abl button:nth-child(2)');await p.evaluate(()=>{for(let i=0;i<25;i++)GAME.step(.033)});await fr(3);ok('руна горит',await p.evaluate(id=>{const s=GAME.squads.find(s=>s.id===id);return s.runeT>0&&s.runeCd>30&&GAME.squads.filter(o=>o.type===20||o.type===21).every(o=>o.runeCd>5)},id));
 await snap(p,`d${VW}-2.jpg`);
