@@ -303,7 +303,7 @@ const artSum = ids => { const a = { ...NOART, fx: {} }; for (const id of ids) { 
 const WAR = {
   cols: 5, ahead: 4, maxArmy: 4 /* отрядов у игрока, герой сверх того */, fieldSquads: 7, fieldMen: 52,        // на поле одновременно не больше, остальные ждут
   budget: (n, elite) => (1.5 + .78 * n) * (elite ? 1.3 : 1) * WAR.hero, hero: 1.2 /* поправка на героя */, power: n => .6 + .043 * n, size: .08 /* на столько больше врагов за каждый живой отряд сверх начальных */, // сколько врагов и насколько они сильны
-  solo: 1 /* поправка врагов в одиночку */, pay: 4, clean: 2, coins: 14, buy: n => 16 + 2 * Math.floor(n / 3), point: 28, up: [1, 2] /* звёзды за II и III уровень, у героя так же */, wolves: .2, white: .14, fang: 8, bossEvery: 5, bossWaves: n => n < 10 ? 2 : 3,
+  solo: .7 /* поправка врагов в одиночку */, pay: 4, clean: 2, coins: 14, buy: n => 16 + 2 * Math.floor(n / 3), point: 28, up: [1, 2] /* звёзды за II и III уровень, у героя так же */, wolves: .2, white: .14, fang: 8, bossEvery: 5, bossWaves: n => n < 10 ? 2 : 3,
   start: [0, 1], ally: 4, elf: 6 /* ряды, где впервые ждут помощи гномы и эльфы */, hard: [.85, .35] /* шанс первого и второго трудного места в ряду */, flag: [3, 4] /* через сколько рядов приходит знамя: пока войско неполное и потом */ // start — с кем начинают поход; монеты за бой, за все целые дома, за знак золота; цена выкупа, звезды и уровней; шанс волков и белого вожака, монеты за вожака
 };
 const ROMAN = ['I', 'II', 'III'];
@@ -4138,7 +4138,7 @@ $('#pz').onclick = () => { if (busy()) return; paused = !view(); $('#pzC').textC
 
 // ───────── Игра вдвоём ─────────
 // Хост считает весь бой и рассылает снимки, друг шлёт приказы. Связь спрятана за openChannel, её можно заменить, не трогая остальное.
-const CO = { squads: 3, enemies: 1.75, coins: 1.5, fieldSquads: 10, fieldMen: 74, rate: 70, idle: 280, lost: 7000, gone: 60000, max: 3900 };
+const CO = { enemies: 1.8, coins: 1.5, fieldSquads: 10, fieldMen: 74, rate: 70, idle: 280, lost: 7000, gone: 60000, max: 3900 };
 const PAGE = 'https://obmedjyvach.github.io/Mini-warriors/', ROOM = 'vily-i-luki-11-', PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', MQTT = 'https://cdn.jsdelivr.net/npm/mqtt@5.18.1/dist/mqtt.min.js';
 const RELAY = window.TEST_RELAY || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const loadLib = (src, name) => window[name] ? Promise.resolve(true) : new Promise(ok => { const e = document.createElement('script'); e.src = src; e.onload = () => ok(!!window[name]); e.onerror = () => { e.remove(); ok(false); }; document.head.append(e); });
