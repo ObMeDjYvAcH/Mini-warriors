@@ -1,0 +1,8 @@
+// одна способность героя по живому отряду, который идёт на героя: сколько пало и сколько здоровья осталось. MANUAL=1 node one-shot.js [повторов] [уровень героя 0-2] [номера героев через запятую]
+const {open}=require('./run.js');(async()=>{const{b,p}=await open(200,200,1);p.setDefaultTimeout(0);const N=+process.argv[2]||6,LV=+process.argv[3]||0,HS=(process.argv[4]||'16,17,27,28,33').split(',').map(Number);
+for(const h of HS)console.log(await p.evaluate(([h,lv,N])=>{const out=[];
+for(const t of[5,6,7,9,10,11,13,23,24,34,35,8,25,0,1,2,3]){let dead=0,all=0,hp=0,hp0=0;for(let g=0;g<N;g++){GAME.war=null;GAME.tryOut('b');GAME.clearAll();document.querySelector('#go').click();GAME.step(.033);GAME.clearAll();
+const S=GAME.mkSquad(0,h,0,-4,1,false,lv),m=S.men[0],far=h===28?5:h===33?8:10,e=GAME.mkSquad(1,t,0,-4-far,0,false,0);for(const s of[S,e]){s.cx=s.x;s.cz=s.z}e.foe=S;e.mode='attack';const L=e.men.slice();S.shot=99;if(h!==28&&h!==33&&h!==16){e.z=e.cz-=0;for(const q of L)q.z-=4;e.z-=4;for(let i=0;i<24;i++){S.shot=99;GAME.step(.033)}}
+if(h===28)GAME.prime(S,true);else if(h===33)GAME.whirl(S);else GAME.cast(S,h===16?e.x:e.cx,h===16?e.z-6:e.cz);const T=h===17?120:h===16?40:h===28?110:75;for(let i=0;i<T;i++){if(h!==28)S.shot=99;GAME.step(.033)}
+all+=L.length;dead+=L.filter(q=>q.hp<=0).length;hp+=L.reduce((a,q)=>a+Math.max(0,q.hp),0);hp0+=L.reduce((a,q)=>a+q.hp0,0)}out.push(GAME.UNIT[t].name+' пало '+Math.round(dead/all*100)+'%, здоровья осталось '+Math.round(hp/hp0*100)+'%')}
+return GAME.UNIT[h].name+'\n  '+out.join('\n  ')},[h,LV,N]));await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,900));process.exit(1)})
