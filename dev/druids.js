@@ -1,0 +1,14 @@
+// друиды: смотр, выстрелы по отдельности, листья, пчёлы, кнопка. druids.js [ширина] [высота]
+const {open,snap}=require('./run.js');const VW=+process.argv[2]||390,VH=+process.argv[3]||780;(async()=>{const{b,p}=await open(VW,VH,1);
+const fr=n=>p.evaluate(n=>{for(let i=0;i<n;i++)GAME.tick(.033)},n);
+await p.evaluate(()=>{GAME.gallery();GAME.galE=32;GAME.showType(11)});await fr(85);await snap(p,`dr${VW}-g.jpg`);
+console.log('кнопки:',await p.evaluate(()=>[...document.querySelectorAll('#gT button,#gL button,#gL b')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.innerText).join('|')||'влезло'));
+await p.evaluate(()=>GAME.tryOut(true));await fr(4);console.log('пробный бой:',await p.evaluate(()=>[GAME.M.name,GAME.squads.map(s=>s.type+':'+s.men.length).join(),GAME.info.tris].join(' ')));
+await p.evaluate(()=>GAME.toMenu());
+console.log(await p.evaluate(()=>{const G=GAME,o=[],set=(e,d,lv=0)=>{G.jump(0,{},[],[]);G.clearAll();document.querySelector('#go').click();const s=G.mkSquad(0,32,-6,0,0,false,lv),f=G.mkSquad(1,e,-6,-d,0,false,0);for(const q of[s,f]){q.cx=q.x;q.cz=q.z}return[s,f]},hp=f=>f.men.reduce((a,m)=>a+m.hp,0);
+let [s,f]=set(2,15);f.men.forEach(m=>m.hp=m.hp0=900);let n=0,L=[],lk=0,slow=0;const sh=s.men.map(()=>[]);for(let i=0;i<900;i++){f.men.forEach(m=>{m.x=f.x+(m.slot%3-1);m.z=f.z+(m.slot>2)});const b=s.men.map(m=>m.sN||0);G.step(.033);s.men.forEach((m,j)=>{if((m.sN||0)>b[j])sh[j].push((i*.033).toFixed(1))});if(f.men.some(m=>m.bog>G.T))slow=1;if((s.lk||0)!==lk){lk=s.lk;L.push((i*.033).toFixed(1)+'с:'+lk)}}
+o.push('выстрелы: '+sh.map(x=>x.slice(0,5).join(' ')).join(' | '),'листья: '+L.join(' ')+' замедление '+slow);
+[s,f]=set(1,12);s.lk=2;o.push('пчёлы при 2: '+G.beeCall(s));s.lk=4;s.men.forEach(m=>m.sh=99);const h0=hp(f);o.push('при 4: '+G.beeCall(s)+' осталось '+s.lk);let bee=0;for(let i=0;i<200;i++){s.men.forEach(m=>m.sh=99);G.step(.033);if(f.bee>G.T)bee=1}o.push(`урон роя ${(h0-hp(f)).toFixed(0)} из ${h0.toFixed(0)}, мешает целиться ${bee}, роёв осталось ${G.swarms.length}`);
+[s,f]=set(1,60);s.lk=3;o.push('врагов рядом нет: '+G.beeCall(s)+' листьев '+s.lk);return o.join('\n')}));
+await p.evaluate(()=>{const G=GAME;G.jump(0,{},[],[]);G.clearAll();document.querySelector('#go').click();const mk=(tm,t,x,z,l)=>{const s=G.mkSquad(tm,t,x,z,0,false,l);s.cx=x;s.cz=z;return s};const s=mk(0,32,-6,6,2),f=mk(1,0,-6,-8,0);f.men.forEach(m=>m.hp=m.hp0=300);s.lk=5;window.S=s;for(let i=0;i<30;i++)G.step(.033);G.select(s);G.cam(-6,0,46,.5)});await fr(2);
+const box=await p.evaluate(()=>{const e=document.querySelector('#abl button');const r=e&&e.getBoundingClientRect();return r&&[r.x+r.width/2,r.y+r.height/2,e.innerText]});console.log('кнопка',box);if(box)await p.mouse.click(box[0],box[1]);await fr(45);console.log('после нажатия листьев',await p.evaluate(()=>S.lk));await snap(p,`dr${VW}-b.jpg`);await b.close()})()
