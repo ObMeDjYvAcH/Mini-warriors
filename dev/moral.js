@@ -15,7 +15,7 @@ clr();a=S(0,0,4,-24);G.dress(a,['banner']);go();a.mr=5;go();o.flag=[a.mst,a.mr];
 // удар в спину не чаще раза в 5 секунд; людоед один раз
 clr();a=S(0,2,4,-24,7);const f1=S(1,0,4,-21.6,7);a.h=a.fr=Math.PI;const f2=S(1,0,4,-26.4,7);let mn=[],pr=50;for(let i=0;i<240;i++){for(const m of a.men)m.hp=m.hp0;for(const s of[f1,f2])for(const m of s.men)m.hp=m.hp0;go();if(a.mr<pr-10)mn.push([+(i/30).toFixed(1),pr-a.mr]);pr=a.mr}o.flank=mn;
 return o});console.log(JSON.stringify(r));
-ok('начало 50, боец -7, командир -25',r.start===50&&r.man===43&&r.lead===18);ok('враг рядом +15, далеко нет, у гномов морали нет',r.kill[0]===65&&r.kill[1]===50&&r.kill[2]);ok('свой отряд погиб рядом -20',Math.abs(r.ally-45)<.2);
+ok('начало 50, селянин -4,9 (их 10), командир -25',r.start===50&&Math.abs(r.start-r.man-4.9)<.01&&Math.abs(r.man-r.lead-25)<.01);ok('враг рядом +15, далеко нет, у гномов морали нет',r.kill[0]===65&&r.kill[1]===50&&r.kill[2]);ok('свой отряд погиб рядом -20',Math.abs(r.ally-45)<.2);
 ok('темп: бодрые > спокойные > дрогнувшие',r.fast[0]>r.fast[1]&&r.fast[1]>r.fast[2],(r.fast[0]/r.fast[1]).toFixed(2)+' '+(r.fast[2]/r.fast[1]).toFixed(2));
 ok('дрогнул и отходит',r.shake[0]===-1&&r.shake[1]==='move');ok('собрался у дома',r.back[0]===0&&r.back[1]>=40);ok('слушается приказа',r.obey[1]==='attack'&&r.obey[2]);ok('герой рядом держит',r.hero[0]===0&&r.hero[1]===25);ok('герой собирает за 4 с',r.away===-1&&r.rally[0]===0&&r.rally[1]>=3.8&&r.rally[1]<=4.6);ok('знамя ворона держит',r.flag[0]===0);ok('фланг -15 раз в 5 с',r.flank.length>0&&r.flank.every((q,i)=>Math.round(q[1])===15&&(!i||q[0]-r.flank[i-1][0]>4.9)));
 // перезапуск, вид
