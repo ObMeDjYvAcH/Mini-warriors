@@ -4,7 +4,7 @@ const ms=n=>p.evaluate(n=>{for(let i=0;i<n;i++)GAME.mapTick(.033);GAME.mapShot()
 const win=low=>p.evaluate(low=>{for(let i=0;i<9000&&GAME.info.phase!='over';i++){if(i==200&&low){const h=GAME.squads.find(s=>s.type>15);if(h)GAME.hurt(h.men[0],9999,0,1)}GAME.step(.033);for(const s of GAME.squads)if(s.team)for(const m of s.men)m.hp=Math.min(m.hp,.1);else for(const m of s.men)m.hp=m.hp0;const e=GAME.squads.find(s=>s.team);if(i%60==0&&e&&e.cx!==undefined)for(const s of GAME.squads)if(!s.team&&s.foe!==e)GAME.orderAttack(s,e)}return GAME.info.phase},low);
 const go=async k=>{await p.evaluate(k=>{const w=GAME.war,c=w.rows[w.row][w.col].to[0];if(k)w.rows[w.row+1][c].k=k;GAME.warGo(c);for(let i=0;i<400&&GAME.march;i++)GAME.mapTick(.05)},k);await p.waitForFunction(()=>GAME.info.phase=='rest',0,{polling:50})};
 await p.click('#warB');await p.waitForSelector('#pick:not([hidden]) h2:has-text("Герой")');await S('w1');
-await p.click('#pick .pick button:nth-child(5)');await S('w2');console.log(await p.evaluate(()=>JSON.stringify(GAME.war.heroes)));
+await p.click('#pick .pick button:nth-child(6)');await S('w2');console.log(await p.evaluate(()=>JSON.stringify(GAME.war.heroes)));
 await p.click('#wA button.hr');await S('w3');await p.click('[data-a=ok]');
 await go('train');console.log(await p.evaluate(()=>GAME.squads.map(s=>s.type+'x'+s.men.length)+''));
 console.log(await win(true),await p.evaluate(()=>JSON.stringify(GAME.war.heroes)));await p.waitForSelector('#pick:not([hidden]) .pick button');await S('w4');await p.click('#pick .pick button');await p.waitForFunction(()=>GAME.info.phase=='map',0,{polling:50});await S('w5');
