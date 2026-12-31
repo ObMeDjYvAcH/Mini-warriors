@@ -865,8 +865,8 @@ const shShape = (w, h, d) => { const q = new THREE.Shape(), t = h * .42; q.moveT
 const lathe = (pts, n = 12) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n);
 const fur = (n, rad, y, c, t, k = 1) => Array.from({ length: n }, (_, i) => { const a = (i + .5) * TAU / n; return [sph(.115 * k, 7, 5), i % 2 ? c : t, M4(Math.sin(a) * rad, y - (i % 2) * .035 * k, Math.cos(a) * rad * .92, .25, a, 0, 1.05, .8, .85), t]; });
 const hem = (n, rad, y, c) => Array.from({ length: n }, (_, i) => [new THREE.ConeGeometry(rad * 3.6 / n, .15, 4), c, M4(Math.sin(i * TAU / n) * rad, y, Math.cos(i * TAU / n) * rad, Math.PI, 0, 0)]);
-// GEO[вид][уровень] (людоед ниже, в ORC): cloth красится в цвет команды, fix — нет
-const GEO = [
+// FOLK[вид][уровень]: основа тела (людоед ниже, в ORC), cloth красится в цвет команды, fix — нет. Готовые модели в GEO
+const FOLK = [
   [
     { cloth: tunic, fix: [face, belt, [cyl(.46, .5, .05, 12), 0xd9b45c, M4(0, 1.57, 0, -.08)], [cyl(.17, .27, .24, 10), 0xe6c674, M4(0, 1.69, -.01, -.08)], [cyl(.275, .275, .06, 10), 0x9c6b3a, M4(0, 1.61, 0, -.08)]] },
     { cloth: [...tunic, scarf], fix: [face, belt, ...jerkin, [cyl(.33, .36, .05, 11), 0x5d4029, M4(0, 1.55, 0, -.06)], [dome(.25), 0x6d4b30, M4(0, 1.56, 0, -.06), 0x94683f], [box(.05, .05, .54), 0xb7a06a, M4(0, 1.6, 0)]] },
@@ -898,7 +898,7 @@ const GEO = [
   [{ cloth: [[lathe([[.31, 1.13], [.27, 1.2], [.2, 1.3]], 11), 0xe0e0e0, null, 0xffffff], [cyl(.32, .33, .08, 11), 0xe6e6e6, M4(0, .83, 0), 0xffffff]], fix: [[lathe([[.38, .47], [.365, .62], [.32, .82], [.285, 1.02], [.2, 1.24], [.1, 1.32]]), 0x4c5a3a, null, 0x76855a], ...hem(10, .35, .45, 0x3f4b30), [sph(.2, 9, 7), 0xe3b591, M4(0, 1.44, .07)], [sph(.27, 11, 8), 0x757c80, M4(0, 1.53, -.05), 0xa3aaad], [sph(.12, 8, 6), 0x858c90, M4(0, 1.65, .2, .25, 0, 0, .95, .72, 1.5), 0xb4babc], [sph(.042, 6, 5), 0x2a2d2f, M4(0, 1.66, .37)], ...[-1, 1].flatMap(x => [[new THREE.ConeGeometry(.08, .22, 6), 0x757c80, M4(x * .165, 1.81, -.03, -.1, 0, -x * .28), 0xb4babc], [sph(.024, 5, 4), 0x2a2d2f, M4(x * .095, 1.715, .235)]]), [lathe([[.35, .62], [.33, .8], [.27, 1.1], [.2, 1.3]], 11), 0x757c80, M4(0, 0, -.1, .05), 0xa3aaad], [sph(.075, 7, 5), 0x858c90, M4(0, .55, -.45, -.5, 0, 0, .9, 2.6, .9), 0xb4babc], ...quiver(4)] }],
   // секироносец: широкий, рогатый шлем, рыжая борода, мех
   [{ cloth: [[lathe([[.44, .44], [.42, .6], [.37, .82]]), 0xcfcfcf, null, 0xffffff]], fix: [[lathe([[.385, .78], [.375, .95], [.33, 1.15], [.2, 1.32], [.1, 1.36]]), 0x5f4a38, null, 0x8a6d52], [cyl(.39, .395, .11, 12), 0x3a2d22, M4(0, .84, 0)], [cyl(.085, .085, .05, 10), 0xd6ab4e, M4(0, .84, .385, 1.571)], ...fur(10, .315, 1.21, 0x8d8478, 0xbdb4a6, 1.2), [sph(.215, 10, 8), 0xe8bc98, M4(0, 1.47, .03)], [sph(.18, 9, 7), 0xa9552d, M4(0, 1.29, .13, .25, 0, 0, 1.1, 1.35, .8), 0xc4713f], [sph(.05, 6, 5), 0xd9a27c, M4(0, 1.46, .245)], ...[-1, 1].map(x => [sph(.075, 6, 5), 0xa9552d, M4(x * .075, 1.4, .215, 0, 0, x * .4, 1.3, .6, .7)]), [dome(.265, 12), 0x66707a, M4(0, 1.51, 0, 0, 0, 0, 1, 1.02, 1), 0xb2bcc2], [cyl(.272, .278, .075, 12), 0x474f55, M4(0, 1.52, 0)], [sph(.045, 6, 5), 0x474f55, M4(0, 1.78, 0)], ...[-1, 1].flatMap(x => [[cyl(.05, .075, .2, 8), 0xd9caa4, M4(x * .325, 1.62, 0, 0, 0, -x * 1.2)], [sph(.054, 7, 5), 0xe6d9b8, M4(x * .415, 1.665, 0)], [new THREE.ConeGeometry(.053, .3, 8), 0xf5edd8, M4(x * .445, 1.81, 0, 0, 0, -x * .16)]])] }]
-].map(t => t.map(g => ({ cloth: merge(g.cloth), fix: merge(g.fix) }))), FLAT = GEO.flat();
+];
 const mkFork = (L, w, tine, wood, iron, bright, collar) => merge([[cyl(.035, .038, L, 5), wood, M4(0, 0, L / 2 - .72, 1.571)], [box(w * 2 + .05, .055, .06), iron, M4(0, 0, L - .72)], ...[-w, 0, w].map(x => [new THREE.ConeGeometry(.026 + tine * .02, tine, 4), bright, M4(x, 0, L - .72 + tine / 2, 1.571)]), ...(collar ? [[cyl(.065, .065, .16, 7), collar, M4(0, 0, L - .86, 1.571)]] : []), [sph(.085, 6, 5), SKIN, M4(0, 0, -.25)], [sph(.085, 6, 5), SKIN, M4(0, 0, .3)]]);
 const forkG = [mkFork(1.9, .17, .42, 0xa67c4e, 0x9a7144, 0xb98d5c), mkFork(2.1, .2, .56, 0x8f6a42, 0x747e85, 0xc3cbd1, 0x747e85), mkFork(2.3, .27, .78, 0x6b4a30, 0x9aa5ad, 0xf2f7fa, 0xe0b040)];
 const bowPts = []; for (let i = 0; i <= 8; i++) { const t = i / 4 - 1; bowPts.push([t * .72, -.34 * t * t + (Math.abs(t) > .9 ? .05 : 0)]); }
@@ -938,6 +938,58 @@ const loft = (rows, n = 10, e = .8) => { const V = [], pw = v => Math.sign(v) * 
 const tube = (P, n = 7) => { const V = [], v3 = q => new THREE.Vector3(q[0], q[1], q[2]), side = new THREE.Vector3(1, .013, .02); P.forEach((q, i) => { const d = v3(P[Math.min(i + 1, P.length - 1)]).sub(v3(P[Math.max(i - 1, 0)])).normalize(), u = side.clone().addScaledVector(d, -side.dot(d)); if (u.lengthSq() < .02) u.set(0, 1, 0).addScaledVector(d, -d.y); u.normalize(); const w = d.clone().cross(u); for (let j = 0; j < n; j++) { const a = -j * TAU / n; V.push([q[0] + (u.x * Math.cos(a) + w.x * Math.sin(a)) * q[3], q[1] + (u.y * Math.cos(a) + w.y * Math.sin(a)) * q[3], q[2] + (u.z * Math.cos(a) + w.z * Math.sin(a)) * q[3]]); } }); return skin3(V, n, P.length); };
 const rock = (r, d = 0) => { const g = new THREE.IcosahedronGeometry(r, d); g.computeVertexNormals(); return g; };
 const both = f => [-1, 1].flatMap(f), IVORY = 0xf3e8cb, HORN = 0xcdb98c;
+// Людские отряды (v63): глаза, ремни, пояса, капюшоны, складки. Добавляется к GEO, руки рисует limbs
+const GARB = (() => {
+  const LTH = 0x5d4029, LTT = 0x8d6440, IR = 0x7f898f, IRT = 0xc3cbd1, GLD = 0xe0b040;
+  const eyesOf = (z, up = 0, hair = 0x5a3b26) => [...both(s => [[sph(.036, 6, 5), 0x2b2523, M4(s * .08, 1.462 + up, z - .012, 0, 0, 0, 1, 1.3, .6)], [rock(.014), 0xffffff, M4(s * .08 + .011, 1.478 + up, z + .008)], [box(.082, .022, .03), hair, M4(s * .083, 1.524 + up, z - .012, 0, s * .3, -s * .13)]]), [sph(.036, 6, 5), 0xd9a27c, M4(0, 1.415 + up, z + .018, 0, 0, 0, .9, 1.15, 1)]];
+  const pleat = (rows, n, c, t) => { const V = []; for (const [y, a, b] of rows) for (let i = 0; i < n * 2; i++) { const q = -i * Math.PI / n, r = i % 2 ? b : a; V.push([Math.sin(q) * r, y, Math.cos(q) * r]); } return [skin3(V, n * 2, rows.length), c, null, t]; };
+  const HAIR = [0x5a3b26, 0x3b2a20, 0x4a3322, 0x6b4a2c, 0x6b3a22];
+  // детали
+  const buckle = (c, z = .355, y = .82) => [[box(.13, .115, .03), c, M4(0, y, z)], [box(.07, .055, .035), 0x3a2a1e, M4(0, y, z + .003)]];
+  const tail2 = (x = .1, z = .36) => [[box(.06, .27, .025), LTH, M4(x, .68, z, -.12, x, .08)], [box(.062, .04, .03), IRT, M4(x + .012, .55, z + .017, -.12, x, .08)]];
+  const pouch = (x, z, r, c = LTH, t = LTT) => [[box(.16, .16, .1), c, M4(x, .74, z, 0, r), t], [box(.17, .075, .115), t, M4(x, .795, z, 0, r)], [rock(.024), GLD, M4(x + Math.sin(r) * .062, .765, z + Math.cos(r) * .062)]];
+  const ropeB = [[cyl(.325, .33, .035, 10), 0xc8a86a, M4(0, .845, 0)], [cyl(.33, .338, .035, 10), 0xb39355, M4(0, .805, 0)], [tube([[.07, .82, .325, .028], [.1, .7, .36, .024], [.09, .57, .4, .02]], 5), 0xc8a86a], [tube([[.05, .82, .325, .028], [.02, .7, .36, .024], [.03, .62, .385, .02]], 5), 0xb39355], [sph(.045, 6, 5), 0xc8a86a, M4(.06, .83, .335)]];
+  const ring = (y, r, w, d, n = 14) => { const P = []; for (let i = 0; i <= n; i++) { const a = i * TAU / n; P.push([Math.sin(a) * r, y, Math.cos(a) * r]); } return P; };
+  // ремень через плечо: по поверхности тела, s — на каком плече
+  const sash = (s, c, t, k = 1, w = .085) => { const V = [], n = 13, rad = y => lerp(.345, .225, clamp((y - .8) / .45, 0, 1)) * k + .02; for (let i = 0; i <= n; i++) { const a = i / n * TAU, y = 1.045 + .235 * Math.cos(a), x = s * Math.cos(a), z = Math.sin(a), r = rad(y); V.push([x * r * .93, y, z * r]); } const P = []; for (let i = 0; i < n; i++) { const [a, b] = [V[i], V[i + 1]], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d), X = new THREE.Vector3(...d).normalize(), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], N = new THREE.Vector3(m[0], 0, m[2]).normalize(), U = new THREE.Vector3().crossVectors(N, X).normalize(); N.crossVectors(X, U); const M = new THREE.Matrix4().makeBasis(X, U, N).setPosition(...m); P.push([box(L + .025, w, .025), c, M, t]); } return P; };
+  const downHood = c => [[sph(.21, 9, 6), c, M4(0, 1.27, -.19, .5, 0, 0, 1.25, .62, .8), 0xffffff], [tube([[0, 1.24, -.3, .1], [0, 1.1, -.37, .06], [0, .98, -.38, .012]], 6), c, null, 0xffffff], [cyl(.215, .3, .12, 11), 0xe8e8e8, M4(0, 1.255, .01), 0xffffff]];
+  const mantle = (c, t, n = 9) => { const L = [[cyl(.215, .345, .2, 12), c, M4(0, 1.2, 0), t]]; for (let i = 0; i < n; i++) { const a = (i + .5) * TAU / n; L.push([new THREE.ConeGeometry(.1, .14, 4), c, M4(Math.sin(a) * .33, 1.05, Math.cos(a) * .33, Math.PI - .0, a, 0, 1.15, 1, .35)]); } return L; };
+  const hoodRim = [[tube([[-.17, 1.27, .16, .035], [-.205, 1.42, .14, .037], [-.165, 1.6, .13, .04], [0, 1.69, .13, .042], [.165, 1.6, .13, .04], [.205, 1.42, .14, .037], [.17, 1.27, .16, .035]], 5), 0xdcdcdc, null, 0xffffff]];
+  const padG = (c, t) => both(s => [0, 1].map(i => [loft([[-.075, .125 - i * .008, .145 - i * .01, 0], [.0, .118, .135, 0], [.06, .085, .095, 0], [.09, .03, .035, 0]], 10, 1), c, M4(s * (.245 + i * .05), 1.2 - i * .075, .01, 0, 0, -s * (.5 + i * .3)), t]));
+  const studs = (n, y, r, c = GLD) => Array.from({ length: n }, (_, i) => { const a = (i + .5) * TAU / n; return [rock(.024), c, M4(Math.sin(a) * r, y, Math.cos(a) * r)]; });
+  const quilt = (c, t, l) => [[cyl(.236, .352, .5, 12), c, M4(0, .99, 0), t], ...Array.from({ length: 10 }, (_, i) => { const a = (i + .5) * TAU / 10; return [box(.018, .5, .018), l, M4(Math.sin(a) * .298, .99, Math.cos(a) * .298, 0, 0, 0).multiply(M4(0, 0, 0, 0, a)).multiply(M4(0, 0, 0, -.225))]; }), ...[.88, 1.0, 1.12].map(y => [cyl(.352 - (y - .74) * .232 + .004, .352 - (y - .74) * .232 + .006, .016, 12), l, M4(0, y, 0)])];
+  const F1 = pleat([[.42, .405, .365], [.6, .378, .348], [.8, .33, .325]], 9, 0xd2d2d2, 0xffffff), F2 = pleat([[.42, .425, .385], [.62, .392, .362], [.84, .325, .32]], 9, 0xd2d2d2, 0xffffff), HEM = pleat([[.405, .412, .372], [.46, .404, .368]], 9, 0x8f8f8f, 0xaaaaaa), hemM = (c, t) => pleat([[.385, .428, .388], [.445, .428, .388]], 9, c, t);
+  const beltR = (r, c = LTH, t = LTT) => [[cyl(r - .006, r + .008, .085, 14), c, M4(0, .82, 0), t]];
+  const knife = [[cyl(.025, .025, .13, 5), 0x3a2a1e, M4(-.3, .86, .2, .25)], [box(.05, .24, .03), LTH, M4(-.31, .68, .24, .12)]];
+  const boltsQ = n => [[box(.17, .3, .13), 0x6b4a30, M4(.35, .73, .02, 0, 0, .1), 0x9a7148], [box(.18, .04, .14), LTH, M4(.345, .84, .02, 0, 0, .1)], ...Array.from({ length: n }, (_, i) => [box(.03, .14, .03), i % 2 ? 0xd8574a : 0xf2ead2, M4(.29 + (i % 3) * .045, .94, -.02 + (i > 2 ? .07 : 0), 0, 0, .1)])];
+  const XT = [[
+      { c: [F1, HEM, ...downHood(0xc4c4c4)], f: [...ropeB, ...pouch(-.24, .25, -.75), [box(.15, .13, .02), 0xc9b48a, M4(.16, .6, .372, -.13, .4, .1)]] },
+      { c: [F1, HEM], f: [...beltR(.348), ...buckle(IRT), ...tail2(), ...sash(-1, LTH, LTT, 1.06), ...pouch(.25, .25, .75)] },
+      { c: [F1, HEM], f: [...beltR(.348), ...buckle(GLD), ...tail2(), ...padG(IR, IRT), ...sash(-1, LTH, LTT, 1.1), ...pouch(.26, .26, .75)] }
+    ], [
+      { c: [F1, HEM, ...mantle(0xb0b0b0, 0xe4e4e4), ...hoodRim], f: [...beltR(.348), ...buckle(0x9a8a5a), ...sash(1, LTH, LTT, 1.04), ...pouch(.24, .26, .75), ...knife] },
+      { c: [F1, HEM, ...mantle(0xb0b0b0, 0xe4e4e4), ...hoodRim], f: [...beltR(.348), ...buckle(IRT), ...tail2(), ...pouch(.25, .26, .75), ...knife, ...studs(8, .74, .39, IRT)] },
+      { c: [F1, HEM, ...mantle(0xb0b0b0, 0xe4e4e4), ...hoodRim], f: [...beltR(.348), ...buckle(GLD), ...tail2(), ...pouch(.25, .26, .75), ...knife] }
+    ], [
+      { c: [F1, HEM, [cyl(.205, .275, .1, 11), 0xe0e0e0, M4(0, 1.27, 0), 0xffffff]], f: [...quilt(0xb9a67c, 0xe2d3a8, 0x8f7d55), ...beltR(.352), ...buckle(IRT, .36), ...tail2(.1, .38), ...pouch(.27, .26, .75)] },
+      { c: [F2], f: [...padG(IR, IRT), ...beltR(.348), ...buckle(IRT), ...tail2(), ...pouch(.26, .26, .75), hemM(IR, IRT)] },
+      { c: [F2], f: [...both(s => [[cyl(.14, .155, .06, 8), GLD, M4(s * .33, 1.1, 0, 0, 0, s * .5)]]), ...beltR(.348), ...buckle(GLD), ...tail2(), ...both(s => [0, 1].map(i => [box(.2, .15, .035), 0xa9b4bb, M4(s * .19, .75 - i * .13, .315 + i * .03, -.18, s * .55), 0xe4ebef])), hemM(GLD, 0xf4cf6a)] }
+    ], [
+      { c: [F1, HEM, [tube([[-.2, 1.25, .12, .06], [0, 1.2, .23, .07], [.2, 1.25, .12, .06]], 6), 0xffffff], [tube([[.08, 1.2, .24, .05], [.12, 1.03, .3, .055], [.11, .9, .345, .02]], 5), 0xe0e0e0, null, 0xffffff]], f: [...beltR(.348), ...buckle(0x9a8a5a), ...tail2(-.1), ...sash(-1, LTH, LTT, 1.04), ...pouch(-.24, .26, -.75)] },
+      { c: [F1, HEM], f: [...beltR(.375), ...buckle(IRT, .385), ...tail2(.1, .395), ...sash(-1, LTH, LTT, 1.13), ...pouch(.27, .26, .75), ...both(s => [[box(.07, .2, .03), LTH, M4(s * .215, 1.4, .06, 0, s * 1.2)]])] },
+      { c: [F2], f: [...beltR(.348), ...buckle(GLD, .345), ...tail2(.1, .37), ...padG(IR, IRT), ...studs(12, .82, .33), hemM(GLD, 0xf4cf6a)] }
+    ], [
+      { c: [F2, ...downHood(0xc4c4c4)], f: [...beltR(.348), ...buckle(0x9a8a5a, .34), ...sash(-1, LTH, LTT, 1.12), ...boltsQ(4), [tube([[-.05, .8, .34, .02], [-.07, .68, .38, .02], [-.03, .62, .4, .02], [.01, .68, .4, .015]], 5), IRT]] },
+      { c: [F2], f: [...beltR(.348), ...buckle(IRT, .34), ...tail2(-.1), ...boltsQ(5), hemM(LTH, LTT)] },
+      { c: [F2], f: [...beltR(.348), ...buckle(GLD, .345), ...tail2(-.1), ...padG(IR, IRT), ...boltsQ(6), hemM(GLD, 0xf4cf6a)] }
+    ]
+  ];
+  return XT.map((l, t) => l.map((x, lv) => ({ c: x.c, f: [...(t === 2 && lv > 1 ? [] : eyesOf(t === 1 || t === 2 && lv === 1 ? .268 : .232, t === 4 && lv === 1 ? -.035 : t === 3 ? -.02 : 0, HAIR[t])), ...x.f] })));
+})();
+const GEO = FOLK.map((t, i) => t.map((g, l) => { const x = GARB[i] ? GARB[i][l] : { c: [], f: [] }; return { cloth: merge([...g.cloth, ...x.c]), fix: merge([...g.fix, ...x.f]) }; })), FLAT = GEO.flat();
+const bootG = [merge([[cyl(.085, .1, .5, 6), 0x5b4a3a, M4(0, -.25, 0)], [cyl(.115, .098, .3, 7), 0x5d4029, M4(0, -.31, 0), 0x8d6440], [cyl(.13, .125, .06, 7), 0x8d6440, M4(0, -.17, 0)], [box(.17, .12, .28), 0x46382c, M4(0, -.46, .05), 0x6b523c]]), merge([[cyl(.09, .11, .5, 7), 0x7f898f, M4(0, -.25, 0), 0xc3cbd1], [sph(.1, 7, 5), 0xc3cbd1, M4(0, -.17, .04)], [box(.18, .12, .3), 0x7f898f, M4(0, -.46, .06), 0xc3cbd1]])]; // сапоги и латы рыцаря III уровня
+const noHand = (g, k) => { const n = g.attributes.position.count - 144 * k, q = new THREE.BufferGeometry(); for (const a in g.attributes) { const { array, itemSize } = g.attributes[a]; q.setAttribute(a, new THREE.BufferAttribute(array.slice(0, n * itemSize), itemSize)); } return q; }; // без последних k кистей: их ставит limbs
+const sleeve = (P, n) => merge([[tube(P.map(([z, r]) => [0, 0, z, r]), n), 0xdedede, null, 0xffffff]]), armG = [sleeve([[-.03, .1], [.5, .088], [1.04, .07]], 7), sleeve([[-.04, .073], [.5, .072], [1, .055]], 7), sleeve([[.3, .085], [.45, .088], [.86, .07], [.9, .078], [.98, .076]], 7)]; // плечо, предплечье, наруч: вдоль z, длина 1
 const cone = (r, h, n = 5) => new THREE.ConeGeometry(r, h, n);
 const plate = (pts, d) => { const q = new THREE.Shape(); pts.forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); return new THREE.ExtrudeGeometry(q, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); };
 // голова орка: челюсть вперёд, клыки снизу, нависшие брови, уши торчком. k — размер, p — палитра
@@ -1546,7 +1598,7 @@ const R = {
   ring: inst(new THREE.RingGeometry(.4, .54, 18).rotateX(-Math.PI / 2), basic(0xfff6c9, .95), 60),
   mark: inst(new THREE.CircleGeometry(.36, 14).rotateX(-Math.PI / 2), basic(0xffffff, .8), 200),
   leg: inst(legG, fixMat, CAP * 2), cloth: GEO.flat().map(g => inst(g.cloth, clothMat, CAP)), fix: GEO.flat().map(g => inst(g.fix, fixMat, CAP)),
-  fork: forkG.map(g => inst(g, fixMat, CAP)), bow: bowG.map(g => inst(g, fixMat, CAP)), sword: swordG.map(g => inst(g, fixMat, CAP)), shF: shieldG.map(g => inst(g.fix, fixMat, CAP)), shC: shieldG.map(g => inst(g.cloth, clothMat, CAP)), spear: spearG.map(g => inst(g, fixMat, CAP)), penn: inst(pennG, clothMat, CAP), xbow: xbowG.map(g => inst(g, fixMat, CAP)), cape: inst(capeG, capeM, CAP), str: inst(strG, new THREE.MeshBasicMaterial({ color: 0xf4eedd, side: THREE.DoubleSide }), CAP),
+  fork: forkG.map(g => inst(noHand(g, 2), fixMat, CAP)), bow: bowG.map(g => inst(g, fixMat, CAP)), sword: swordG.map(g => inst(g, fixMat, CAP)), shF: shieldG.map(g => inst(g.fix, fixMat, CAP)), shC: shieldG.map(g => inst(g.cloth, clothMat, CAP)), spear: spearG.map(g => inst(noHand(g, 2), fixMat, CAP)), boot: bootG.map(g => inst(g, fixMat, CAP * 2)), arms: armG.map(g => inst(g, clothMat, CAP * 2)), palm: inst(sph(.085, 6, 5).toNonIndexed(), new THREE.MeshLambertMaterial({ color: SKIN }), CAP * 2), penn: inst(pennG, clothMat, CAP), xbow: xbowG.map(g => inst(g, fixMat, CAP)), cape: inst(capeG, capeM, CAP), str: inst(strG, new THREE.MeshBasicMaterial({ color: 0xf4eedd, side: THREE.DoubleSide }), CAP),
   gC: ORC.big.map(g => inst(g.cloth, clothMat, 6)), gF: ORC.big.map(g => inst(g.fix, fixMat, 6)), gleg: inst(ORC.leg, fixMat, 12), garm: ORC.arm.map(g => inst(g, fixMat, 6)),
   wolf: WOLVES.flatMap((g, i) => ['body', 'head', 'tail', 'front', 'hind'].map((k, j) => inst(g[k], clothMat, (i ? 6 : 90) * (j > 2 ? 2 : 1)))),
   skB: UND.skel.map(g => inst(g, clothMat, 150)), skL: inst(UND.leg, clothMat, 360), skA: inst(UND.armR, clothMat, 180), skS: inst(UND.armL, clothMat, 180), arB: inst(UND.arch, clothMat, 90), arL: inst(UND.bowL, clothMat, 90), arR: inst(UND.drawR, clothMat, 90), soul: inst(UND.lit([], [[tube([[0, 0, -.16, .003], [0, 0, 0, .075], [0, 0, .12, .05], [0, 0, .26, .003]], 5), UND.SOUL, null, UND.SOUL2]]), fixMat, 160),
@@ -1562,7 +1614,7 @@ const R = {
 R.blood.renderOrder = -1; R.mark.renderOrder = R.warn.renderOrder = R.warnIn.renderOrder = 1; R.ring.renderOrder = 2;
 const WHITE = new THREE.Color(1, 1, 1), DYN = Object.values(R).flat(2).filter(Boolean);
 R.riteIn.renderOrder = 1; R.rite.renderOrder = R.riteUp.renderOrder = 2; const BONY = [...R.skB, R.skL, R.skA, R.skS, R.arB, R.arL, R.arR, ...R.zoB, R.zoH, ...R.zoA, R.zoL, R.ghF, R.ghC, R.ghB, R.ghA, R.liB, R.liS, R.liH, R.riteUp, ...R.hero.flat(), ...R.hback.flat().filter(Boolean), R.pennon, R.legF, R.legH, ...R.lance, ...R.eleg, ...R.ebow, ...R.earm, R.hfoot, ...R.staff, ...R.hhand, ...R.mstaff, ...R.mhand, R.mfoot, ...R.tarmR, ...R.tarmL, ...R.tham, R.tleg, R.slab, R.hring, R.chev, R.leaf]; R.hring.renderOrder = R.chev.renderOrder = 1;
-for (const m of [...BONY, ...R.cloth, ...R.gC, ...R.wolf, R.bann, R.bannU, R.bannD, R.puff, R.mark, R.tail, R.cape, R.penn, R.rshC, ...R.shC]) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
+for (const m of [...BONY, ...R.cloth, ...R.gC, ...R.wolf, R.bann, R.bannU, R.bannD, R.puff, R.mark, R.tail, R.cape, R.penn, R.rshC, ...R.arms, ...R.shC]) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
 const LIMP = new THREE.Color(0x8e959c), VIOLET = new THREE.Color(0xc070e6), GREEN = new THREE.Color(0x5dff86), GOLD = new THREE.Color(0xffc933), TEAM = [new THREE.Color(0x4f86bd), new THREE.Color(0xb8443a), new THREE.Color(0xa050c0), new THREE.Color(0xd9962a)], TEAMF = [new THREE.Color(0x3a72b0), new THREE.Color(0xc23a30), new THREE.Color(0x9440b8), new THREE.Color(0xd9962a)]; // свои, враги, друг, осаждённые гномы
 
 // ───────── Звук: всё синтезируется ─────────
@@ -2494,6 +2546,7 @@ Object.assign(R, {
 });
 DYN.push(R.shard, R.glow, R.fl, R.iceB, R.zap, R.zapO); for (const m of [R.shard, R.glow, R.fl, R.zap, R.zapO, R.iceB]) m.castShadow = false; R.glow.renderOrder = 3; R.zapO.renderOrder = 3;
 // Оружие вещи в руках всего отряда. HANDS: размер [x, y, z], сдвиг вдоль z (начало — у правой руки) и кисти рук. Праща и метательное копьё меняются с запасным оружием, поэтому рисуются отдельно
+const FREEH = { fork: 1, pike: 1, boar: 1, light: 1, siege: 1 }; // кисти у этого оружия ставит limbs
 const HANDS = {
   fork: [[.95, .95, .95], 0, [0, 0, -.25], [0, 0, .3]], mace: [[.9, .9, .84], .28, [0, 0, 0]], great: [[.86, .86, .78], .06, [0, 0, 0], [0, 0, -.27]], fsword: [[.8, .8, .8], 0, [0, 0, .02]], daxe: [[.62, .62, .62], .3, [0, 0, 0]],
   pike: [[1.05, 1.05, 1.55], .85, [0, 0, -.32], [0, 0, .28]], boar: [[1.2, 1.2, 1.25], .35, [0, 0, -.3], [0, 0, .28]], javelin: [[.95, .95, .95], 0, [0, 0, 0]],
@@ -2506,7 +2559,7 @@ const EHAND = {
 }, BOWE = [-.272, 1.18];
 function weapon(id) { // модель для боя: без мелких обмоток, чтобы целый отряд не тормозил
   if (AW[id]) return AW[id]; if (EHAND[id]) { const [q, ...H] = EHAND[id], g = AW[id] = inst(merge([...at(ARTM[id](1).filter(e => e[0].type !== 'TorusGeometry' && !(id === 'ebow' && e[1] === 0xbdb59c)), q), ...H.map(h => [sph(.085, 6, 5), SKIN, M4(...h)])]), fixMat, WMAX); DYN.push(g); return g; }
-  const [k, z, ...H] = HANDS[id], q = AW[id] = inst(merge([...at((id === 'daxe' ? lite(ARTM[id].bind(0, 1)) : ARTM[id](1)).filter(e => e[0].type !== 'TorusGeometry'), M4(0, 0, z, 0, 0, 0, ...k)), ...H.map(h => [sph(.085, 6, 5), SKIN, M4(...h)])]), fixMat, WMAX); DYN.push(q); return q; }
+  const [k, z, ...H] = HANDS[id], q = AW[id] = inst(merge([...at((id === 'daxe' ? lite(ARTM[id].bind(0, 1)) : ARTM[id](1)).filter(e => e[0].type !== 'TorusGeometry'), M4(0, 0, z, 0, 0, 0, ...k)), ...(FREEH[id] ? [] : H).map(h => [sph(.085, 6, 5), SKIN, M4(...h)])]), fixMat, WMAX); DYN.push(q); return q; }
 const arm = m => m.s.wa && (HANDS[m.s.wa] || EHAND[m.s.wa]) && m.s.wa !== 'javelin' ? weapon(m.s.wa) : null; // чем вооружён боец; null — оружием своего уровня
 const BOWK = { longbow: [.23, 1.27, .5], forest: [.31, 1.06, .42] }, XBK = { light: [.2, .475, .19, .1], siege: [.27, .58, .28, .12] }; // тетива: где она в покое (назад от руки у лука, вперёд от руки у арбалета), полуразмах, ход, высота над ложем
 R.hand = inst(sph(.085, 6, 5).toNonIndexed(), new THREE.MeshLambertMaterial({ color: SKIN }), CAP); // отдельные кисти: тянут тетиву, бросают копьё
@@ -3592,7 +3645,36 @@ function drawPools() { drawNets(); drawPosts(); for (const q of pools) { const e
 const mB = new THREE.Matrix4(), mL = new THREE.Matrix4(), mO = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(0, 0, 0, 'YXZ'), vp = new THREE.Vector3(), vs = new THREE.Vector3(), cc = new THREE.Color();
 const cmp = (m, x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) => m.compose(vp.set(x, y, z), qq.setFromEuler(ee.set(rx, ry, rz)), vs.set(sx, sy, sz));
 const put = (im, m, c) => { if (SPIR && !SOLIDS.has(im)) { im = ghostOf(im); c = null; } if (im.count >= im.instanceMatrix.count) return; if (c) im.setColorAt(im.count, c); im.setMatrixAt(im.count++, m); };
-const loc = (im, x, y, z, rx, ry, rz, s = 1, sz = s, c) => { cmp(mL, x, y, z, rx, ry, rz, s, s, sz); mO.multiplyMatrices(mB, mL); put(im, mO, c); };
+const loc = (im, x, y, z, rx, ry, rz, s = 1, sz = s, c) => { cmp(mL, x, y, z, rx, ry, rz, s, s, sz); mH.copy(mL); mO.multiplyMatrices(mB, mL); put(im, mO, c); };
+// ───────── Руки людских отрядов (v63) ─────────
+// mH — последнее, что поставил loc (обычно оружие в руках), mSh — щит, mSp — запасное оружие, grabs — куда рука тянется отдельно от оружия
+const mH = new THREE.Matrix4(), mSh = new THREE.Matrix4(), mSp = new THREE.Matrix4(), mBn = new THREE.Matrix4(), grabs = [], aA = new THREE.Vector3(), aD = new THREE.Vector3(), aN = new THREE.Vector3(), aE = new THREE.Vector3(), aS = new THREE.Vector3(), aQ = new THREE.Quaternion(), aZ = new THREE.Vector3(0, 0, 1), hR = new THREE.Vector3(), hL = new THREE.Vector3(), hK = new THREE.Vector3();
+const ACOL = { lea: new THREE.Color(0x8d6440), steel: new THREE.Color(0xa9b4bb), mail: new THREE.Color(0x949ea4), skin: new THREE.Color(SKIN) };
+const armCols = (t, lv, c) => { const up = t === 2 && lv ? lv > 1 ? ACOL.steel : ACOL.mail : c; return [up, !t && !lv ? ACOL.skin : up, !t && !lv ? null : t === 2 && lv || lv > 1 && t !== 1 ? ACOL.steel : ACOL.lea]; }; // плечо, предплечье, наруч
+function elbow(s, sx, H) { // локоть смотрит вниз, наружу и назад
+  aA.set(s * sx, 1.17, .02); aD.subVectors(H, aA); const l = Math.max(.05, aD.length()), k = Math.sqrt(Math.max(0, .0961 - l * l / 4)); aN.set(s * .5, -1, -.4); aN.addScaledVector(aD, -aN.dot(aD) / (l * l)).normalize(); return aE.copy(aA).lerp(H, .5).addScaledVector(aN, k);
+}
+const boneM = (a, b) => { aD.subVectors(b, a); const l = aD.length() || .01; aQ.setFromUnitVectors(aZ, aD.multiplyScalar(1 / l)); return mBn.compose(a, aQ, aS.set(1, 1, l)); };
+function limbs(m, c, dead, run) {
+  const t = m.type, lv = m.lv, wa = m.s.wa, a = dead ? 0 : m.aim || 0, P = (v, z, x = 0, y = 0, M2 = mH) => v.set(x, y, z).applyMatrix4(M2), rest = (v, s) => v.set(s * .38, .74, .08 + (dead ? 0 : Math.sin(m.ph) * .22 * run * -s)); let pR = true, pL = true; // pR, pL — рисовать кисть (у части оружия она уже есть)
+  if (t === 1) { P(hL, wa === 'longbow' ? .07 : wa ? .05 : 0); pL = false; const d = m.draw, bw = BOWK[wa]; if (dead) hR.set(.42, .72, .05); else P(hR, bw ? -bw[0] - .03 - d * bw[2] : -.3 - d * .4).lerp(hK.set(.38, .76, .1), 1 - ss(.02, .15, d)); }
+  else if (t === 2) { pR = false; P(hR, wa === 'fsword' || !wa ? .02 : 0); if (wa === 'great') { P(hL, -.27); pL = false; } else P(hL, -.03, 0, 0, mSh); }
+  else if (t === 4) { const q = XBK[wa] ? HANDS[wa].slice(2) : [[.02, -.06, -.12], [-.05, -.05, .24]], M2 = XBK[wa] ? mBn.copy(mB).invert().multiply(mO) : mH, [g1, g2] = grabs; if (!XBK[wa]) pR = pL = false; const r = g1 || q[0], l = g2 || q[1]; P(hR, r.z ?? r[2], r.x ?? r[0], r.y ?? r[1], M2); P(hL, l.z ?? l[2], l.x ?? l[0], l.y ?? l[1], M2); }
+  else { // древковое: вилы и копьё, на выпаде левая рука скользит по древку назад. swap — в руке праща или копьё для броска
+    const swap = wa === 'sling' || wa === 'javelin' && !dead, q = swap && !dead ? m.jv || 0 : swap ? 0 : 1, M2 = swap ? mSp : mH, b = t ? dead ? 0 : m.brace || 0 : a;
+    if (wa === 'daxe') { P(hR, 0); rest(hL, -1); pR = false; }
+    else if (q > .5) { const w = swap ? ss(.5, .9, q) : 1; P(hR, lerp(t ? .05 : .12, t ? -.32 : -.25, b), 0, 0, M2); aA.set(-.235, 1.17, .02); let z = t ? .28 : .3; for (; z > -.12; z -= .1) if (P(hL, z, 0, 0, M2).distanceToSquared(aA) < .37) break; hL.lerp(rest(hK, -1), 1 - b * w); }
+    else { pR = false; rest(hL, -1); if (wa === 'javelin' && m.jOut) { rest(hR, 1); pR = true; } else P(hR, 0); }
+    if (grabs.length) { hR.copy(grabs[0]); pR = false; }
+  }
+  const cs = armCols(t, lv, c), sx = t === 2 && lv > 1 ? .28 : .235;
+  for (const s of [1, -1]) { const H = s > 0 ? hR : hL, E = elbow(s, sx, H); put(R.arms[0], boneM(aA, E).premultiply(mB), cs[0]); boneM(E, H).premultiply(mB); put(R.arms[1], mBn, cs[1]); if (cs[2]) put(R.arms[2], mBn, cs[2]); if (s > 0 ? pR : pL) { mBn.makeTranslation(H.x, H.y, H.z).premultiply(mB); put(R.palm, mBn); } }
+}
+const mapArms = {}, stillArms = (t, lv) => mapArms[t * 3 + lv] = mapArms[t * 3 + lv] || (() => { // неподвижные руки для фигурок на карте похода: [цвет команды, прочее]
+  const W = (x, y, z, rx, k, dx = 0, dy = 0) => new THREE.Vector3(dx, dy, k).applyMatrix4(M4(x, y, z, rx)), L = new THREE.Vector3(-.38, .74, .08), [r, l] = [[W(.3, .92, .12, -1.35, .12), L], [new THREE.Vector3(.38, .76, .1), W(-.34, .9, .12, .6, 0)], [W(.36, .84, .1, -1.2, .02), new THREE.Vector3(-.3, .95, .27)], [W(.3, .95, .1, -1.48, .05), L], [W(.08, .88, .3, .9, -.12, .02, -.06), W(.08, .88, .3, .9, .24, -.05, -.05)]][t];
+  const C = [], F = [], cs = armCols(t, lv, null); for (const [s, H] of [[1, r], [-1, l]]) { const E = elbow(s, t === 2 && lv > 1 ? .28 : .235, H).clone(), A = new THREE.Vector3(s * (t === 2 && lv > 1 ? .28 : .235), 1.17, .02); [[armG[0], A, E, cs[0], 0], [armG[1], E, H, cs[1], 0], [armG[2], E, H, cs[2], 1]].forEach(([g, a, b, c, cuff]) => { if (cuff && !c) return; (c ? F : C).push([g.clone(), c ? c.getHex() : 0xf4f4f4, boneM(a, b).clone()]); }); F.push([sph(.085, 6, 5), SKIN, M4(H.x, H.y, H.z)]); }
+  return [C.length ? merge(C) : null, merge(F)];
+})();
 const mS = new THREE.Matrix4(), slash = a => { if (a <= 0) return 0; const t = 1 - a; return t < .25 ? -ss(0, .25, t) : t < .4 ? lerp(-1, 1, (t - .25) / .15) : 1 - ss(.5, 1, t); }; // замах мечом и удар
 const smash = a => { if (a <= 0) return 0; const t = (1 - a) * GIANT.time / GIANT.wind; return t < .9 ? -ss(0, .6, t) : t < 1 ? lerp(-1, 1, (t - .9) / .1) : 1 - ss(1.35, 2.05, t); }; // долгий замах, удар, пауза
 const thrust = a => { if (a <= 0) return 0; const t = 1 - a; return t < .27 ? -.75 * ss(0, .27, t) : t < .38 ? lerp(-.75, 1, (t - .27) / .11) : 1 - ss(.48, 1, t); }; // назад, резкий укол, возврат
@@ -3719,6 +3801,7 @@ function drawWalls(on) { // светлая дуга перед стеной: с�
   WALLARC.forEach((m, i) => { const s = L[i]; m.visible = !!s; if (!s) return; m.material.opacity = .75 * s.wall; const p = m.geometry.attributes.position, half = (s.men.length / 2 + .15) * DWK.gap, sn = Math.sin(s.h), cs = Math.cos(s.h), b = s.bend; for (let k = 0; k < 21; k++) { const u = k / 10 - 1, a = u * half, q = a / DWK.R; for (const j of [0, 1]) { const o = 1.25 + j * .22 * (1 - .6 * u * u), X = lerp(a, Math.sin(q) * (DWK.R + o), b), F = lerp(o, Math.cos(q) * (DWK.R + o) - DWK.R, b), x = s.x + sn * F + cs * X, z = s.z + cs * F - sn * X; p.setXYZ(k * 2 + j, x, Math.max(hv(x, z), WATER) + .16, z); } } p.needsUpdate = true; });
 }
 function drawMan(m) {
+  grabs.length = 0;
   if (UNIT[m.type].hero) return drawHero(m);
   if (UNIT[m.type].elf) return drawElf(m);
   if (UNIT[m.type].dwarf) return drawDwarf(m);
@@ -3729,7 +3812,7 @@ function drawMan(m) {
   const wa = m.s.wa, sw2 = wa === 'great' && !dead ? sweep(m) : null; if (!dead) m.bow = leanOf(m, run);
   if (dead) { const t = ss(0, .38, m.dead), sink = Math.max(0, m.dead - 9) * .2; cmp(mB, m.x, y + .22 * t * k - sink, m.z, -1.5 * t, m.dh, 0, k); }
   else { cmp(mL, m.x + .16 * k, y + .07, m.z - .1 * k, 0, 0, 0, k * 1.1, 1, k * .85); put(R.blob, mL); const bob = Math.abs(Math.sin(m.ph)) * .13 * run, br = Math.sin(T * 2.2 + m.ph * 3) * .012; const rgd = UNIT[m.type].ranged || m.giant, ln = !rgd ? thrust(m.atk) * .28 * k : 0; cmp(mB, m.x + Math.sin(m.h) * ln, y + bob + (m.lie || 0) * .24 * k, m.z + Math.cos(m.h) * ln, (m.lie || 0) * -1.45 + run * .13 + (!rgd ? thrust(m.atk) * (m.type === 3 ? .1 : .24) : m.giant ? smash(m.atk) * .3 : -.1 * m.draw) - (m.rec || 0) * .38 + (m.bow || 0), m.h + (sw2 ? sw2[2] : 0), Math.sin(m.ph) * .07 * run, k, k * (1 + br), k); }
-  const sw = dead ? .15 : Math.sin(m.ph) * .85 * run; if (m.giant) { loc(R.gleg, .23, .5, 0, sw * .7, .12, 0); loc(R.gleg, -.23, .5, 0, -sw * .7, -.12, 0); } else { const q = fxOf(m).firm ? worn3('dboots') : 0; for (const e of [1, -1]) { loc(R.leg, e * .12, .5, 0, sw * e, 0, 0); if (q) loc(q, e * .13, .5, 0, sw * e, e * .12, 0); } } helmOn(m);
+  const sw = dead ? .15 : Math.sin(m.ph) * .85 * run; if (m.giant) { loc(R.gleg, .23, .5, 0, sw * .7, .12, 0); loc(R.gleg, -.23, .5, 0, -sw * .7, -.12, 0); } else { const q = fxOf(m).firm ? worn3('dboots') : 0; for (const e of [1, -1]) { loc(m.type < OWN ? R.boot[m.type === 2 && m.lv > 1 ? 1 : 0] : R.leg, e * .12, .5, 0, sw * e, 0, 0); if (q) loc(q, e * .13, .5, 0, sw * e, e * .12, 0); } } helmOn(m);
   const lv = m.lv, gi = m.giant ? lv : m.type < OWN ? m.type * 3 + lv : 10 + m.type, a = dead ? 0 : m.aim; put((m.giant ? R.gC : R.cloth)[gi], mB, c); put((m.giant ? R.gF : R.fix)[gi], mB);
   const pr = dead ? 0 : Math.sin((m.par || 0) * Math.PI), df = dead ? 0 : Math.sin((m.defl || 0) * Math.PI);
   if (m.type === 0 && wa === 'sling') drawSling(m, a, dead, run);
@@ -3753,7 +3836,7 @@ function drawMan(m) {
     const w = slash(m.atk), g = dead ? 0 : Math.max(a, m.guard || 0), sv = Math.sin(T * 3 + m.fz) * .06 * a;
     if (wa === 'mace' || wa === 'daxe') loc(arm(m), lerp(.37, .3, a), lerp(.84, .98 + Math.max(0, -w) * .5 - Math.max(0, w) * .08, a), lerp(.1, .18 - Math.max(0, -w) * .2 + Math.max(0, w) * .38, a), lerp(-1.15, -1.0 + sv, a) + w * (w < 0 ? 1.5 : 1.45) - df * .6, 0, 0); // булава: из-за головы сверху вниз
     else loc(arm(m) || R.sword[lv], lerp(.36, .33, a), lerp(.84, 1.0 + Math.max(0, -w) * .3, a), lerp(.1, .2 + Math.max(0, w) * .3, a), lerp(-1.2, -.75 + sv, a) + w * (w < 0 ? 1.35 : 1.3) - df * .6, lerp(.1, -.12, a) - w * .35, 0); if (wa === 'fsword' && !dead) swordFire(m);
-    { cmp(mL, lerp(-.34, -.13, g), lerp(.9, 1.0, g) + pr * .12, lerp(.2, .42, g) + pr * .16 - (m.bump || 0) * .1, 0, lerp(-.75, -.08, g) + (dead ? 0 : w * -.12), 0, 1); mO.multiplyMatrices(mB, mL); if (hasSh(m)) put(worn3('dshield'), mO); else if (!m.noSh) { put(R.shF[lv], mO); put(R.shC[lv], mO, c); } }
+    { cmp(mL, lerp(-.34, -.13, g), lerp(.9, 1.0, g) + pr * .12, lerp(.2, .42, g) + pr * .16 - (m.bump || 0) * .1, 0, lerp(-.75, -.08, g) + (dead ? 0 : w * -.12), 0, 1); mSh.copy(mL); mO.multiplyMatrices(mB, mL); if (hasSh(m)) put(worn3('dshield'), mO); else if (!m.noSh) { put(R.shF[lv], mO); put(R.shC[lv], mO, c); } }
     if (m.shp) for (const p of m.shp) { const f = clamp((LIE + FADE - p.t) / FADE, 0, 1); cmp(mL, p.x, p.y, .5, p.a, Math.PI + p.b, 0, .95); mS.multiplyMatrices(mO, mL); putArr(mS, f); }
   } else if (m.type === 3) { // копьё: на марше вверх, в обороне вперёд
     const b = dead ? 0 : m.brace || 0, wk = m.weak || 0, th2 = thrust(m.atk) * .7 * (1 - wk * .4), sv = Math.sin(T * 2.4 + m.fz) * .025;
@@ -3765,7 +3848,8 @@ function drawMan(m) {
     const cr = dead || a > .5 || !m.s.aimAt && !m.crank ? 0 : Math.sin(T * 7 + m.fz) * .05, kick = Math.max(0, (m.kick || 0)); const px = lerp(.08, .07, a), py = lerp(.86, 1.27, a) + cr, pz = lerp(.3, .36, a) - kick * .16, rx = lerp(.95, -.04, a) - kick * .25;
     loc(arm(m) || R.xbow[lv], px, py, pz, rx, 0, 0); if (m.load && !dead) { cmp(mL, 0, .08, .3, 0, 0, 0, 1.1, 1.1, .62); mO.multiply(mL); putArr(mO); }
   } else { const d = m.draw, bw = BOWK[wa], bs = bw ? bw[1] : BOWS[lv], px = -.34 * (1 - a) - .05 * a, py = lerp(.8, 1.18, a), pz = lerp(.12, .5, a), rx = lerp(.9, -.42, a); if (bw) loc(arm(m), px, py, pz, rx, 0, 0); else loc(m.type === POACH ? R.pbow : R.bow[lv], px, py, pz, rx, 0, 0, bs); cmp(mL, px, py, pz, rx, 0, 0, 1); mO.multiplyMatrices(mB, mL); cmp(mL, 0, 0, bw ? -bw[0] : -.29 * bs, 0, 0, 0, 1, bs, .03 + d * (bw ? bw[2] : .42)); mO.multiply(mL); put(R.str, mO); if (d > .05 && R.arr.count < 519) { cmp(mL, px, py, pz, rx, 0, 0, 1); mO.multiplyMatrices(mB, mL); cmp(mL, 0, 0, .22 - d * .42, 0, 0, 0, 1); mO.multiply(mL); putArr(mO); if (m.s.A && m.s.A.fx.fire) { swF.set(0, 0, .42).applyMatrix4(mO); flame(swF.x, swF.y, swF.z, .34, m.fz); } } }
-  if (m.lead ? lv > 0 : m.type === 1 && lv > 1) if (m.type !== 4 || lv < 2) put(R.cape, mB, TEAMF[tn]);
+  if (m.type < OWN) limbs(m, c, dead, run);
+  if (m.lead ? lv > 0 : m.type === 1 && lv > 1) if (m.type !== 4 || lv < 2) { cmp(mL, 0, 0, -.07, 0, 0, 0, 1.06); mO.multiplyMatrices(mB, mL); put(R.cape, mO, TEAMF[tn]); }
   pinsOf(m);
   if (m.lead && !dead && !m.giant && m.s.A && m.s.A.fx.flag) { cmp(mL, -.2, 1.75, -.34, -.06, -m.h + yaw * -1 + .2, 0, 1); mO.multiplyMatrices(mB, mL); put(prop('banner', 1.25, 12), mO); }
   else if (m.lead && !dead && !m.giant) { cmp(mL, -.18, .55, -.26, -.1, -m.h + yaw * -1 + .25, 0, lv > 1 ? 1.3 : 1); mO.multiplyMatrices(mB, mL); put(R.pole, mO); put(m.s.mst > 0 ? R.bannU : m.s.mst < 0 ? R.bannD : R.bann, mO, m.s.mst < 0 ? cc.copy(TEAMF[tn]).lerp(LIMP, .6) : TEAMF[tn]); }
@@ -3773,13 +3857,13 @@ function drawMan(m) {
 }
 // ───────── Новые движения: бросок копья, праща, взвод арбалетов ─────────
 // m.jv: 0 — в руке копьё для броска или праща, 1 — запасное оружие; m.wd — замах, m.thr — рука идёт за броском, m.rl — насколько взведён арбалет
-const lerpA = (A, B2, t) => A.map((v, i) => lerp(v, B2[i], t)), hand = (x, y, z) => loc(R.hand, x, y, z, 0, 0, 0);
+const lerpA = (A, B2, t) => A.map((v, i) => lerp(v, B2[i], t)), hand = (x, y, z) => { loc(R.hand, x, y, z, 0, 0, 0); grabs.push(new THREE.Vector3(x, y, z)); }; // кисть отдельно от оружия, рука тянется к ней
 function leanOf(m, run) { // наклон тела от новых движений
   const wa = m.s.wa; if (wa === 'javelin' || wa === 'espears') return -.2 * (m.wd || 0) * (1 - (m.jv || 0)) + .4 * Math.sin((m.thr || 0) * Math.PI); if (wa === 'sling') return .22 * Math.sin((m.thr || 0) * Math.PI);
   if (wa === 'siege') { const [c, d, h] = crank(m, run); return c * (.52 - .36 * h) - (m.kick || 0) * .3; } if (wa === 'light') { const [c, d] = crank(m, run); return c * (.12 - .22 * d); } return 0;
 }
 function spare(m, im, P) { // запасное оружие висит за спиной, при смене рука тянется за ним
-  const q = m.jv || 0; loc(im, ...lerpA([.02, 1.0, -.36, -1.571, 0, .42], P, ss(.4, 1, q)));  const sp = mS.copy(mO); if (q > .02 && q < .55) hand(lerp(.34, .16, ss(0, .4, q)), lerp(1.0, 1.35, ss(0, .4, q)), lerp(.25, -.3, ss(0, .4, q))); mO.copy(sp);
+  const q = m.jv || 0; loc(im, ...lerpA([.02, 1.0, -.36, -1.571, 0, .42], P, ss(.4, 1, q))); mSp.copy(mL);  const sp = mS.copy(mO); if (q > .02 && q < .55) hand(lerp(.34, .16, ss(0, .4, q)), lerp(1.0, 1.35, ss(0, .4, q)), lerp(.25, -.3, ss(0, .4, q))); mO.copy(sp);
 }
 function drawJav(m, run) { // копьё для броска: на марше вверх, перед броском над плечом
   const keep = mM.copy(mO), q = m.jv || 0, wd = m.wd || 0, t = m.thr || 0; if (t > 0) hand(.3, lerp(.95, 1.3, t), .32 + .12 * Math.sin(t * Math.PI));
@@ -3797,7 +3881,7 @@ function drawXbow(m, a, dead, run, y, k) {
   const wa = m.s.wa, big2 = wa === 'siege', [z0, w, way, top] = XBK[wa], [c, d] = dead ? [0, 1] : crank(m, run), kick = m.kick || 0, im = arm(m);
   const A0 = [lerp(.08, .07, a), lerp(.86, 1.27, a), lerp(.3, .36, a) - kick * (big2 ? .34 : .14), lerp(.95, -.04, a) - kick * (big2 ? .5 : .2), 0, 0], C0 = big2 ? [0, .56, .5, 1.5, 0, 0] : [-.02, .98, .3, -.35, -.35, .1], P = lerpA(A0, C0, c);
   if (big2 && c > 0) { cmp(mM, m.x, y, m.z, 0, m.h, 0, k); cmp(mL, ...P, 1); mO.multiplyMatrices(mM, mL); put(im, mO); } else loc(im, ...P); // упёртый в землю арбалет не качается вместе с телом
-  const X = mS.copy(mO), z = z0 - way * d, pt = (x, yy, zz) => { cmp(mL, x, yy, zz, 0, 0, 0, 1); mO.multiplyMatrices(X, mL); put(R.hand, mO); };
+  const X = mS.copy(mO), z = z0 - way * d, pt = (x, yy, zz) => { cmp(mL, x, yy, zz, 0, 0, 0, 1); grabs.push(new THREE.Vector3(x, yy, zz)); };
   cmp(mL, 0, .05, z0, 0, 0, 1.571, 1, w / .72, Math.max(.015, way * d)); mO.multiplyMatrices(X, mL); put(R.str, mO);
   if (c > .3) { const p = m.rl ?? 1, bolt = p > (big2 ? .68 : .45); if (big2 && !bolt) { pt(.09, .1, z); pt(-.09, .1, z); } else if (!bolt) pt(.03, .12, z); else { const u = ss(big2 ? .68 : .45, big2 ? .78 : .7, p); pt(lerp(.32, .02, u), lerp(-.25, .14, u), lerp(-.3, .15, u)); } }
   if (!dead && (m.load || c > .3 && (m.rl ?? 1) > .74) && R.arr.count < FN) { cmp(mL, 0, top, .3, 0, 0, 0, big2 ? 2.2 : 1.1, big2 ? 2.2 : 1.1, big2 ? .85 : .62); mO.multiplyMatrices(X, mL); putArr(mO); } mO.copy(X);
@@ -4363,8 +4447,9 @@ function mapElf(t, lv, b, one) { // эльф на карте похода
 }
 function mapArmy() { // по одному бойцу от каждого живого отряда, впереди знамя
   const A = W3.army; A.clear(); W3.men = []; const live = war.army.filter(a => !a.dead), one = (g, m, par, x = 0, y = 0, z = 0, rx = 0, k = 1) => { const e = new THREE.Mesh(g, m); e.position.set(x, y, z); e.rotation.x = rx; e.scale.setScalar(k); par.add(e); return e; };
-  live.forEach((a, i) => { const g = new THREE.Group(), lv = lvOf(own(a))[a.t], dw = UNIT[a.t].dwarf || UNIT[a.t].elf, f = FLAT[a.t * 3 + lv], bl = war.co && own(a) !== me() ? W3.gold : W3.blue; one(W3.shadeG, W3.shade, g, .1, .17, .08, 0, .5); const b = new THREE.Group(); g.add(b); let l1, l2, wh = null; if (dw) [l1, l2, wh] = (UNIT[a.t].elf ? mapElf : mapDwarf)(a.t, lv, b, one); else { one(f.cloth, bl, b); one(f.fix, W3.mat, b); l1 = one(legG, W3.mat, b, .12, .5); l2 = one(legG, W3.mat, b, -.12, .5); }
-    if (dw) ; else if (a.t === 0) one(forkG[lv], W3.mat, b, .3, .92, .12, -1.35); else if (a.t === 1) one(bowG[lv], W3.mat, b, -.34, .9, .12, .6); else if (a.t === 2) { one(swordG[lv], W3.mat, b, .36, .84, .1, -1.2); one(shieldG[lv].fix, W3.mat, b, -.3, .95, .3); one(shieldG[lv].cloth, bl, b, -.3, .95, .3); } else if (a.t === 3) one(spearG[lv], W3.mat, b, .3, .95, .1, -1.48); else one(xbowG[lv], W3.mat, b, .08, .88, .3, .9);
+  live.forEach((a, i) => { const g = new THREE.Group(), lv = lvOf(own(a))[a.t], dw = UNIT[a.t].dwarf || UNIT[a.t].elf, f = FLAT[a.t * 3 + lv], bl = war.co && own(a) !== me() ? W3.gold : W3.blue; one(W3.shadeG, W3.shade, g, .1, .17, .08, 0, .5); const b = new THREE.Group(); g.add(b); let l1, l2, wh = null; if (dw) [l1, l2, wh] = (UNIT[a.t].elf ? mapElf : mapDwarf)(a.t, lv, b, one); else { one(f.cloth, bl, b); one(f.fix, W3.mat, b); const lg = bootG[a.t === 2 && lv > 1 ? 1 : 0]; l1 = one(lg, W3.mat, b, .12, .5); l2 = one(lg, W3.mat, b, -.12, .5); }
+    if (dw) ; else { const [ac, af] = stillArms(a.t, lv); if (ac) one(ac, bl, b); one(af, W3.mat, b); }
+    if (dw) ; else if (a.t === 0) one(R.fork[lv].geometry, W3.mat, b, .3, .92, .12, -1.35); else if (a.t === 1) one(bowG[lv], W3.mat, b, -.34, .9, .12, .6); else if (a.t === 2) { one(swordG[lv], W3.mat, b, .36, .84, .1, -1.2); one(shieldG[lv].fix, W3.mat, b, -.3, .95, .3); one(shieldG[lv].cloth, bl, b, -.3, .95, .3); } else if (a.t === 3) one(R.spear[lv].geometry, W3.mat, b, .3, .95, .1, -1.48); else one(xbowG[lv], W3.mat, b, .08, .88, .3, .9);
     if (!i) { one(flagG, W3.mat, b, -.2, .55, -.26, -.1); const w = one(bannG, W3.flag || (W3.flag = new THREE.MeshLambertMaterial({ color: 0x3a72b0, side: THREE.DoubleSide, emissive: 0x222222 })), b, -.2, .55, -.26, -.1); w.rotation.y = 2.6; }
     const n = live.length, cols = Math.min(3, n), cx = i % 3 - (Math.min(cols, n - Math.floor(i / 3) * 3) - 1) / 2, rz = Math.floor(i / 3); W3.men.push({ g, b, l1, l2, wh, ox: cx * 1.25, oz: -rz * 1.3 - (Math.abs(cx) > .4 ? .25 : 0), ph: i * 1.3 }); A.add(g); });
   const H = heroRefs().sort((x, y) => own(x[0]) - own(y[0])); H.forEach(([a], i) => { // герои едут впереди
