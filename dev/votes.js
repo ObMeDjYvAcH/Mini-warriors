@@ -1,4 +1,4 @@
-// щиты на дороге (v65): node votes.js [ширина] [высота]; напрямую или NORTC=1 при запущенном broker.js. Обрыв связи проверяется только напрямую
+// щиты на дороге (v66): node votes.js [ширина] [высота]; напрямую или NORTC=1 при запущенном broker.js. Обрыв связи проверяется только напрямую
 const{pair,snap}=require('./co.js');(async()=>{let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok ':'НЕТ',n,v?'':x)};const{b,H,G}=await pair(+process.argv[2]||390,+process.argv[3]||780);const btn=(p,t)=>p.click(`button:has-text("${t}"):visible`),Z=ms=>new Promise(r=>setTimeout(r,ms));
 await btn(H,'Играть с другом');await btn(H,'Создать комнату');await H.waitForSelector('.code');const code=await H.textContent('.code');await btn(G,'Играть с другом');await btn(G,'Войти по коду');await G.fill('#net input',code);await G.click('#net button');
 const ph=(x,t=20000)=>Promise.all([H,G].map(p=>p.waitForFunction(x=>GAME.info.phase==x,x,{polling:60,timeout:t})));for(const p of[H,G])await p.waitForFunction(()=>GAME.info.phase=='map'&&GAME.war.heroes.every(Boolean),0,{polling:60});await Z(2500);
