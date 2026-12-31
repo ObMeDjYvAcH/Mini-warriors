@@ -1,0 +1,37 @@
+// свойства эльфийских вещей (v62), каждое с вещью и без неё. MANUAL=1 node elf-items.js
+const {open}=require('./run.js');(async()=>{const{b,p}=await open(390,780,1);
+console.log(await p.evaluate(()=>{const G=GAME,o=[],X=-6;
+const set=(t,e,d,arts=[],lv=0,x=X,z=0)=>{G.jump(0,{},[],[]);G.clearAll();document.querySelector('#go').click();const s=G.mkSquad(0,t,x,z,0,false,lv,{t,arts,o:0}),f=G.mkSquad(1,e,x,z-d,0,false,0);for(const q of[s,f]){q.cx=q.x;q.cz=q.z}return[s,f]};
+const hp=s=>s.men.reduce((a,m)=>a+m.hp,0),fat=(s,h)=>s.men.forEach(m=>m.hp=m.hp0=h),run=(n,fn)=>{for(let i=0;i<n;i++){G.step(.033);if(fn&&fn(i)===true)return i}return -1};
+const two=(nm,f,a)=>o.push(`${nm}: без вещи ${f([])}, с вещью ${f([a])}`),avg=(n,f)=>{let s=0;for(let i=0;i<n;i++)s+=f();return +(s/n).toFixed(1)};
+// сапоги: удар в спину и толчок
+two('сапоги, урон в спину за 5 с',a=>avg(6,()=>{const[s,f]=set(2,2,2.5,a);fat(f,4000);fat(s,4000);const h=hp(f);G.orderAttack(s,f);run(150,()=>{f.pin={men:[1]};s.side=f});return h-hp(f)}),'eboots');
+two('сапоги, толчок',a=>{const[s]=set(2,2,30,a);const m=s.men[1];m.kx=0;G.hurt(m,5,1,0,10);return m.kx.toFixed(1)},'eboots');
+// плащ: доля стрел в цель, лес и поле
+let wm=0;const wood=(()=>{for(wm=0;wm<2;wm++){G.jump(wm,{},[],[]);for(let x=-60;x<60;x++)for(let z=-60;z<60;z++)if([[0,0]].every(([a,b])=>G.inWood(x+a,z+b)&&G.walkOK(x+a,z+b)))return[x,z]}})();
+for(const[nm,m,q]of[['лес',wm,wood],['поле',0,[-6,0]]])two('плащ, '+nm+', попаданий из 60',a=>{G.jump(m,{},[],[]);G.clearAll();document.querySelector('#go').click();const s=G.mkSquad(0,0,q[0],q[1],0,false,0,{t:0,arts:a,o:0});s.cx=s.x;s.cz=s.z;fat(s,9000);let n=0;for(let i=0;i<60;i++){const v=s.men[i%s.men.length],h=v.hN||0;G.arrows.length=0;G.arrows.push({x:v.x,y:G.hv(v.x,v.z)+4,z:v.z,vx:.01,vz:.01,vy:-14,team:1,s:G.squads[0],t:0,on:0,pierce:1,dmg:5,k:1,luck:0});const t=s.men.reduce((a,m)=>a+(m.hN||0),0);for(let k=0;k<14;k++)G.step(.016);if(s.men.reduce((a,m)=>a+(m.hN||0),0)>t)n++}return n},'ecloak');
+// кольчуга
+for(const[nm,d]of[['мелкий удар 7',7],['тяжёлый 40',40]])two('кольчуга, '+nm,a=>{const[s]=set(0,2,30,a),m=s.men[1];fat(s,1000);G.hurt(m,d,1,0);return (1000-m.hp).toFixed(1)},'email');
+o.push('кольчуга друидам '+['email','ecloak','eseed','eboots'].map(i=>i+':'+!G.why({t:32,arts:[],lv:0},i)).join(' ')+' | рыцарям венок '+!G.why({t:2,arts:[]},'ewreath')+' | баллисте '+['email','ecloak','eseed','eboots'].map(i=>!G.why({t:G.UNIT.findIndex(u=>u.machine),arts:[]},i)).join());
+// семя
+{const[s]=set(0,2,40,['eseed']);s.men.forEach(m=>m.hp=2);const n=s.men.length,f=G.mkSquad(0,4,X+2,1,0,false,0,{t:4,arts:[],o:0});f.cx=f.x;f.cz=f.z;f.men.forEach(m=>m.hp=2);const k=G.skills(s).map(q=>q.name+q.left);const ok=G.dwarfUse(s,'seed'),z=G.zones.length;run(121);const h=hp(s),h2=hp(f);run(150);o.push(`семя: кнопка ${k}, сработало ${ok}, круг ${z}, за 4 с здоровье отряда ${n*2}>${h.toFixed(0)}, соседа ${f.men.length*2}>${h2.toFixed(0)}, круг через 9 с ${G.zones.length}, снова ${G.dwarfUse(s,'seed')}, кнопка ${G.skills(s).map(q=>q.left)}`)}
+// венок
+{const[s,f]=set(32,0,30,['ewreath']);o.push('венок: листья в начале '+s.lk);const e=G.mkSquad(1,0,X,-2,0,false,0);e.cx=e.x;e.cz=e.z;fat(s,900);fat(e,900);s.lk=3;let L=[3];run(120,()=>{s.lkT=1e9;s.men.forEach(m=>m.sh=99);if(s.lk!==L[L.length-1])L.push(s.lk)});o.push('  вблизи листья '+L.join('>'))}
+// тиара
+two('тиара: живёт рой, с',a=>{const[s,f]=set(32,2,12,a);fat(f,900);s.lk=3;const r3=G.beeCall(s);if(!r3){s.lk=4;G.beeCall(s)}const lk=s.lk;s.men.forEach(m=>m.sh=99);const n=run(500,()=>{s.men.forEach(m=>m.sh=99);return !G.swarms.length});return (n*.033).toFixed(1)+' (при 3 листах '+r3+')'},'etiara');
+// посохи
+two('ясень: ранено врагов первым залпом / дальность',a=>{const[s,f]=set(32,0,12,a);fat(f,900);const S=new Set();run(110,()=>{f.men.forEach(m=>{if(m.hp<m.hp0)S.add(m)})});return S.size+' / '+G.artSum(a).rng},'eash');
+two('дуб: сколько врагов сдвинулись меньше метра за 2 с после оленя, живых',a=>{const[s,f]=set(32,7,14,a,2);fat(f,400);s.lk=6;G.stagCall(s);const st=()=>s.men.forEach(m=>{m.sh=99;m.hp=m.hp0});run(200,()=>{st();return !!(G.stags[0]&&G.stags[0].bt)});run(45,st);const P=f.men.map(m=>[m.x,m.z]);run(42,st);return f.men.filter((m,i)=>Math.hypot(m.x-P[i][0],m.z-P[i][1])<1).length+'/'+f.men.length+' корни '+G.rootsL.length},'eoak');
+// глефа
+two('глефа: задел удачный взмах (раненых за удар) / урон обычного боя 4 с',a=>{const[s,f]=set(31,0,2.6,a);fat(f,9000);fat(s,9000);const e=G.mkSquad(1,0,X+2,-3,0,false,0);e.cx=e.x;e.cz=e.z;fat(e,9000);let mx=0;s.lk=6;run(90,()=>{const b=[...f.men,...e.men].map(m=>m.hN||0),bl=s.men.map(m=>m.blown);s.backCd=9;G.step(.033);const n=[...f.men,...e.men].filter((m,i)=>(m.hN||0)>b[i]).length;if(s.men.filter((m,i)=>m.blown&&!bl[i]).length===1)mx=Math.max(mx,n)});const d=avg(5,()=>{const[s,f]=set(31,2,2.6,a);fat(f,9000);fat(s,9000);const h=hp(f);run(120,()=>{s.lk=0;s.lkT=1e9;s.backCd=9});return h-hp(f)});return mx+' / '+d},'eglaive');
+// клинки
+two('клинки: листья после убийства в удачной атаке',a=>{const[s,f]=set(30,0,3,a);fat(s,900);fat(f,30);s.lk=6;G.orderAttack(s,f);let was=6,g=[];run(150,()=>{if(s.lk!==was){g.push(was+'>'+s.lk);was=s.lk}});return g.join(' ')},'eblades');
+two('клинки: урон по секироносцам 4 с',a=>avg(6,()=>{const[s,f]=set(30,7,2,a);fat(s,9000);fat(f,9000);const h=hp(f);run(120,()=>{s.lk=0;s.lkT=1e9});return h-hp(f)}),'eblades');
+// копья
+two('копья: урон врагу до сближения / брошено / листья',a=>{const[s,f]=set(31,0,16,a);fat(f,900);s.lk=0;const h=hp(f);let d=0,j=0;run(200,i=>{f.think=9;if(i<1){f.mode='attack';f.foe=s}j=Math.max(j,s.men.filter(m=>m.jOut).length);if(f.men.some(m=>m.melee)){d=h-hp(f);return true}});return d.toFixed(0)+' / '+j+' / '+(s.lk||0)},'espears');
+two('копья: приказ напасть, урон до схватки / брошено',a=>{const[s,f]=set(31,0,16,a);fat(f,900);const h=hp(f);let d=0,j=0,t=0;G.orderAttack(s,f);run(300,i=>{f.think=9;f.mode='idle';j=Math.max(j,s.men.filter(m=>m.jOut).length);if(s.men.some(m=>m.melee)){d=h-hp(f);t=i*.033;return true}});return d.toFixed(0)+' / '+j+' через '+t.toFixed(1)+' с'},'espears');
+{const T=lk=>{const[s,f]=set(31,0,8,['espears']);fat(f,9000);s.lk=lk;let hit=new Set();let two=0,A=new Set();run(70,()=>{f.men.forEach(m=>{m.x=X+(m.slot%2)*.5-.25;m.z=-7-(m.slot>>1)*.9;m.cd=9});f.x=f.cx=X;f.think=9;f.mode='idle';for(const q of G.arrows)if(q.jav&&!A.has(q))A.add(q)});for(const q of A)if(q.thru&&q.thru.length&&q.on===0)two++;return A.size+' брошено, пробили первого '+two+', листьев осталось '+s.lk+', взмах '+(s.blow>0)};o.push('копья без удачи: '+T(0)+' | с шестью листьями: '+T(6))}
+{const[s,f]=set(31,0,2.6,['espears']);fat(f,900);fat(s,900);s.lk=6;let bl=0,t=0;run(60,()=>{if(s.blow>0)bl=1;s.backCd=9;t=Math.max(t,s.men.filter(m=>m.blown).length)});o.push('копья: широкий взмах остался '+bl+', взмахнули '+t)}
+// лук
+two('лук: метка держится, с / попаданий своих лучников по меченому',a=>{const[s,f]=set(29,2,16,a);fat(f,9000);f.men.forEach(m=>m.L={...m.L,block:0});s.lk=6;let t0=0,t1=0;run(400,()=>{f.think=9;f.mode='idle';if(s.lk&&t0)s.lk=0;if(f.mark>G.T&&!t0)t0=G.T;if(t0&&!t1&&!(f.mark>G.T))t1=G.T});const life=(t1-t0).toFixed(1);const[s2,f2]=set(1,2,19,[]);fat(f2,9000);f2.men.forEach(m=>m.L={...m.L,block:0});let n=0,h=0;run(420,()=>{f2.think=9;f2.mode='idle';f2.men.forEach(m=>{m.x=f2.x+Math.sin(G.T*2+m.slot)*1.5;m.z=f2.z+(m.slot%3)*1.2;});if(a.length)f2.sure=G.T+1});n=s2.men.reduce((a,m)=>a+(m.sN||0),0);h=f2.men.reduce((a,m)=>a+(m.hN||0),0);return life+' / '+h+' из '+n},'ebow');
+return o.join('\n')}));await b.close()})()
