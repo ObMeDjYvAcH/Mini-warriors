@@ -1,4 +1,4 @@
-// лавка вдвоём (v67): MANUAL не нужен; напрямую или NORTC=1 при запущенном broker.js
+// лавка вдвоём (v68): MANUAL не нужен; напрямую или NORTC=1 при запущенном broker.js
 const{pair}=require('./co.js');(async()=>{let bad=0;const T=process.env.NORTC?'relay':'direct',ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok ':'НЕТ',n,v?'':JSON.stringify(x))};const{b,H,G}=await pair(390,780);const btn=(p,t)=>p.click(`button:has-text("${t}"):visible`),Z=ms=>new Promise(r=>setTimeout(r,ms));
 const snap=async(p,f)=>{await p.evaluate(()=>GAME.mapShot());await p.screenshot({path:`/home/user/t/lco-${T}-${f}.jpg`,type:'jpeg',quality:88})};
 await btn(H,'Играть с другом');await btn(H,'Создать комнату');await H.waitForSelector('.code');const code=await H.textContent('.code');await btn(G,'Играть с другом');await btn(G,'Войти по коду');await G.fill('#net input',code);await G.click('#net button');
