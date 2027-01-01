@@ -7,6 +7,6 @@ await p.route('**/*',r=>{const u=r.request().url();if(u.includes('peerjs.min')&&
 await p.addInitScript(()=>{window.TEST_RELAY=['ws://127.0.0.1:9001'];const os=RTCDataChannel.prototype.send;RTCDataChannel.prototype.send=function(d){if(!window.CUT)return os.call(this,d)};window.requestAnimationFrame=f=>1;setInterval(()=>{if(!window.GAME||window.STOP)return;GAME.info.phase=='map'?GAME.mapTick(.05):GAME.tick(.05)},50)});
 if(!process.env.MANUAL)await p.addInitScript(require('./run.js').AUTO);await p.goto(process.env.URL||'file:///home/user/game/index.html');return p};
 return{b,H:await mk('HOST'),G:await mk('GUEST'),mk}};
-// обе галочки в вопросе «Вы уверены?»
-exports.yes=async(...P)=>{for(const p of P){await p.waitForSelector('#sure .y');await p.waitForTimeout(450);await p.click('#sure .y')}};
+// раньше здесь нажимали галочки в вопросе «Вы уверены?»; с v73 вопроса нет
+exports.yes=async()=>{};
 exports.snap=async(p,f)=>{await p.evaluate(()=>GAME.info.phase=='map'?GAME.mapShot():GAME.shot());await p.screenshot({path:'/home/user/t/'+f,type:'jpeg',quality:85})};

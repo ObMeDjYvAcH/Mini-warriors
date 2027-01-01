@@ -1,5 +1,0 @@
-const{pair,snap}=require('./co.js');(async()=>{const{b,H,G}=await pair();const Z=ms=>new Promise(r=>setTimeout(r,ms)),btn=(p,t)=>p.click(`button:has-text("${t}"):visible`);const ph=(p,x)=>p.waitForFunction(x=>GAME.info.phase==x,x,{polling:80,timeout:30000});
-await btn(H,'Играть с другом');await btn(H,'Создать комнату');await H.waitForSelector('.code');const code=await H.textContent('.code');await btn(G,'Играть с другом');await btn(G,'Войти по коду');await G.fill('#net input',code);await G.click('#net button');await ph(H,'map');await ph(G,'map');await Z(2500);
-await H.evaluate(()=>{const w=GAME.war;GAME.warGo(w.rows[w.row][w.col].to[0]);for(let i=0;i<400&&GAME.march;i++)GAME.mapTick(.05)});await Z(2500);
-const st=p=>p.evaluate(()=>GAME.info.phase+' '+GAME.squads.filter(s=>!s.team).map(s=>s.type+'x'+s.men.length).join(' ')+' | карточки '+[...document.querySelectorAll('#cards button')].map(b=>b.querySelectorAll('i').length));console.log('хозяин',await st(H));console.log('друг  ',await st(G));
-await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,600));process.exit(1)})
