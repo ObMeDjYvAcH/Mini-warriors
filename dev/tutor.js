@@ -1,0 +1,13 @@
+// обучение: проходит три урока, нажимая туда, куда показывает палец. MANUAL=1 [L=ru|uk|en] node tutor.js [ширина] [высота] [папка для кадров]
+const{open}=require('./run.js');(async()=>{const w=+process.argv[2]||390,h=+process.argv[3]||780,dir=process.argv[4],{b,p}=await open(w,h,dir?2:1);p.setDefaultTimeout(9000);let bad=0;const ok=(n,x,i='')=>{if(!x)bad++;console.log(x?'ok ':'BAD',n,x?'':JSON.stringify(i))},ev=(f,a)=>p.evaluate(f,a);
+const L=process.env.L||'ru';if(L!=='ru')await ev(l=>GAME.setLang(l,true),L);
+const snap=async f=>{if(dir){await ev(()=>GAME.shot());await p.waitForTimeout(350);await p.screenshot({path:`${dir}/${f}.png`})}};
+const st=()=>ev(()=>{const q=document.querySelector('#fin'),t=document.querySelector('#tut'),m=/translate\(([-\d.]+)px, ?([-\d.]+)px/.exec(q.style.transform),r=t.getBoundingClientRect();return{l:GAME.tut&&GAME.tut.l,i:GAME.tut&&GAME.tut.i,t:t.hidden?'':t.textContent,box:[r.left,r.right],f:q.hidden||!m?null:[+m[1],+m[2]],ph:GAME.info.phase,pick:!document.querySelector('#pick').hidden}});
+await snap('menu');await p.click('#tutB');await snap('spisok');ok('в списке 4 строки',await ev(()=>document.querySelectorAll('#pick .pick button').length)===4);await p.click('#pick .pick button');
+for(let l=0;l<3;l++){let last='',n=0,tap=0,time=0;for(;n<1500;n++){const q=await st();if(q.ph==='over')break;if(q.pick){await snap(`u${l+1}-veshch`);await p.click('#pick .pick button:nth-child(2)');await p.click('#pick .pick button:nth-child(2)');continue}
+const key=q.i+q.t;if(key!==last){last=key;console.log(`   ${l+1}.${q.i}`,q.t||'(без строки)',q.f||'');if(q.t&&(q.box[0]<4||q.box[1]>w-4))ok('строка влезла',0,q);await ev(()=>{for(let k=0;k<12;k++)GAME.tick(.033)});await snap(`u${l+1}-${n}`);tap=0;continue}
+if(q.f&&tap--<=0){await p.touchscreen.tap(q.f[0],q.f[1]);tap=3}await ev(()=>{for(let k=0;k<8;k++)GAME.tick(.033)});time+=.26}
+const e=await ev(()=>({lost:GAME.stats.lost,done:localStorage.getItem('vil-tut')}));ok(`урок ${l+1} пройден, ${time.toFixed(0)} с`,n<1500&&+e.done>>l&1,[n,e,await st()]);await p.waitForSelector('#end:not([hidden])');await snap(`u${l+1}-konec`);console.log('   потеряно бойцов',e.lost);await p.click('#again2')}
+await p.waitForFunction(()=>GAME.war&&!GAME.tut);ok('после урока 3 открылся поход',1);
+await ev(()=>{document.querySelector('#pick').hidden=true;const e=document.querySelector('#wH .ic');e.click()});ok('в меню: урока нет, класс снят',await ev(()=>GAME.info.phase==='menu'&&!document.body.classList.contains('tl')&&document.querySelector('#tut').hidden));
+console.log(bad?'ОШИБОК '+bad:'ВСЁ ХОРОШО',w+'x'+h,L);await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,900));process.exit(1)});
