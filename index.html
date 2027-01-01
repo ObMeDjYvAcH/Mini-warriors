@@ -545,7 +545,7 @@ const cellAt = (x, z) => { const i = Math.floor((x - B.x0) * 2), j = Math.floor(
 
 const NW = B.x1 - B.x0, NL = B.z1 - B.z0, navMen = new Float32Array(NW * NL), navBeast = new Float32Array(NW * NL); let nav = navMen; // 0 — стена, иначе цена клетки
 function gridNav() {
-wideR = 0;
+clrOn = false;
 for (let j = 0; j < NL; j++) for (let i = 0; i < NW; i++) {
   const x = B.x0 + i + .5, z = B.z0 + j + .5; let bad = cellAt(x, z) ? 1 : 0, near = 0;
   for (let a = 0; a < 8; a++) { const c = Math.cos(a * TAU / 8), s = Math.sin(a * TAU / 8); if (cellAt(x + c * .7, z + s * .7)) bad = 1; if (cellAt(x + c * 1.7, z + s * 1.7)) near++; }
@@ -586,16 +586,40 @@ function gridBeast() {
 const wideOf = t => t === BDR ? 2.2 : t === SPQ || t === MTH ? 1.7 : t === OGRE ? 1.6 : 0, LANE = { 2: { n: 1.25, f: 1.75 }, 3: { n: 1.25, f: 1.25, e: 1.25 }, 6: { f: 1.75, e: 1.75 }, 7: { e: 1.75 }, 8: { n: 1.75, f: 1.75 } };
 const passes = (t, map, way) => ((LANE[map] || {})[way] || 2.25) >= wideOf(t), lanesOf = (t, map) => Object.keys(MAPS_ALL[map].spawn).filter(w => passes(t, map, w));
 const fitWave = (map, w) => w.flatMap(e => lanesOf(e[0], map).length ? [e] : [[AXE, 0], [RAID, 0]]); // босс здесь не пройдёт: вместо него обычные отряды той же цены
-const navWide = new Float32Array(NW * NL); let wideR = 0;
-function gridWide(R) { // клетки, где тело полушириной R не заденет стен; считается один раз на карту и ширину
-  if (wideR === R) return; wideR = R; const n = Math.ceil(R * 2), D = []; for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (Math.hypot(a, b) / 2 <= R) D.push([a / 2, b / 2]);
-  for (let j = 0; j < NL; j++) for (let i = 0; i < NW; i++) { const c = j * NW + i, x = B.x0 + i + .5, z = B.z0 + j + .5; navWide[c] = navMen[c] && !D.some(([a, b]) => x + a > B.x0 && x + a < B.x1 && z + b > B.z0 && z + b < B.z1 && cellAt(x + a, z + b)) ? navMen[c] : 0; }
+// clr — сколько метров от клетки до ближайшего предмета, стены или обрыва; по ней большой босс обходит всё телом, а не одной точкой
+const WIDE = new Map(), clr = new Float32Array(FW * FL), CLR = 4; let navWide = null, clrOn = false;
+function gridClr() { // один раз на карту: каждая занятая клетка помечает круг вокруг себя
+  if (clrOn) return; clrOn = true; WIDE.clear(); clr.fill(CLR); const n = CLR * 2, D = []; for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) { const d = Math.max(0, Math.hypot(a, b) / 2 - .25); if (d < CLR) D.push([a, b, d]); }
+  const mark = (i, j) => { for (const [a, b, d] of D) { const x = i + a, z = j + b; if (x >= 0 && z >= 0 && x < FW && z < FL && d < clr[z * FW + x]) clr[z * FW + x] = d; } }, at = (x, z) => mark(Math.floor((x - B.x0) * 2), Math.floor((z - B.z0) * 2));
+  for (let j = 0; j < FL; j++) for (let i = 0; i < FW; i++) if (fine[j * FW + i] && !(i && i < FW - 1 && j && j < FL - 1 && fine[j * FW + i - 1] && fine[j * FW + i + 1] && fine[j * FW + i - FW] && fine[j * FW + i + FW])) mark(i, j); else if (fine[j * FW + i]) clr[j * FW + i] = 0;
+  if (M.necro) { for (const [x, z] of M.piles || []) at(x, z); for (const t of TREES) if (t.k === 5) for (const q of [.5, 1, 1.5, 2, 2.6]) { const a = t.x * 7, X = q * t.s, Z = q * .8 * t.s; at(t.x + Math.cos(a) * X + Math.sin(a) * Z, t.z - Math.sin(a) * X + Math.cos(a) * Z); } } // груды костей и упавшие стволы люди перешагивают, а дракон обходит
 }
-function pathOf(s, x, z, f, far = 5) { // путь отряда по его сетке; если широкая дорога не подводит к цели, босс протискивается обычной
-  const u = UNIT[s.type], w = wideOf(s.type); if (u.beast) return asBeast(true, f); if (!w) return f(); gridWide(w); nav = navWide; const p = f(); nav = navMen; const e = p[p.length - 1]; return e && Math.hypot(e[0] - x, e[1] - z) < far ? p : f();
+const clrAt = (x, z) => { const i = Math.floor((x - B.x0) * 2), j = Math.floor((z - B.z0) * 2); return i < 0 || j < 0 || i >= FW || j >= FL ? 0 : clr[j * FW + i]; };
+function gridWide(W) { // цена клетки растёт, когда телу полушириной W тесно: босс делает крюк, а в щель идёт, только если другой дороги нет
+  gridClr(); navWide = WIDE.get(W); if (navWide) return; WIDE.set(W, navWide = new Float32Array(NW * NL));
+  for (let j = 0; j < NL; j++) for (let i = 0; i < NW; i++) { const c = j * NW + i, x = B.x0 + i + .5, z = B.z0 + j + .5, r = Math.min(clrAt(x - .2, z - .2), clrAt(x + .2, z - .2), clrAt(x - .2, z + .2), clrAt(x + .2, z + .2)) / W; navWide[c] = navMen[c] && navMen[c] + (r >= 1.3 ? 0 : r >= 1 ? (1.3 - r) * 3 : r >= .7 ? 1 + (1 - r) * 25 : 8.5 + (.7 - r) * 60); }
+}
+// girth — сколько места тело сейчас требует вокруг себя: обычно с запасом, в тесном проходе меньше
+const girth = s => Math.max(.3, Math.min(s.bw ?? 9, wideOf(s.type) * 1.2) * (1 - .85 * (s.sq || 0)) - .3), bodyOK = s => (x, z) => walkOK(x, z) && clrAt(x, z) >= girth(s);
+function pathOf(s, x, z, f) { // путь отряда по его сетке; большой босс срезает углы только там, где пройдёт всем телом
+  const W = wideOf(s.type); if (!W) return asBeast(UNIT[s.type].beast, f); gridWide(W); nav = navWide; sight = (a, b) => navOK(a, b) && clrAt(a, b) >= W * 1.15; const p = f(); nav = navMen; sight = navOK; return p;
+}
+function fitRoad(m) { // самое узкое место на ближайших метрах пути: настолько босс готов прижаться
+  const s = m.s; let c = 9, x = m.x, z = m.z, L = 0; for (const [a, b] of m.via ? [m.via, ...s.path] : s.path) { const d = Math.hypot(a - x, b - z), n = Math.ceil(d / .5) || 1; for (let i = 1; i <= n && L < 12; i++, L += d / n) c = Math.min(c, clrAt(lerp(x, a, i / n), lerp(z, b, i / n))); x = a; z = b; if (L >= 12) break; } s.bw = c;
+}
+function unjam(m, want, dt) { // хочет идти, а стоит на месте больше секунды: понемногу прижимается теснее, пока не выберется
+  const s = m.s; if (!m.jx || !want || Math.hypot(m.x - m.jx[0], m.z - m.jx[1]) > 1.2) { m.jx = [m.x, m.z]; m.jt = 0; s.sq = Math.max(0, (s.sq || 0) - (want ? .25 : dt * .5)); return; }
+  if ((m.jt += dt) > 1) s.sq = Math.min(1, (s.sq || 0) + dt * .7);
+}
+function wideMove(m, x, z) { // тело упирается в предмет: скользит вдоль него, а не проходит насквозь
+  const s = m.s, dx = x - m.x, dz = z - m.z, L = Math.hypot(dx, dz); if (L < 1e-6) return; gridClr();
+  const R = girth(s), c0 = clrAt(m.x, m.z), ok = (a, b) => { const c = clrAt(a, b); return walkOK(a, b) && (c >= R || c > 0 && c >= c0); }, h = Math.atan2(dx, dz);
+  for (const a of m.sd < 0 ? [0, -.4, .4, -.8, .8, -1.2, -1.57, 1.2, 1.57] : [0, .4, -.4, .8, -.8, 1.2, 1.57, -1.2, -1.57]) { const l = L * (a ? Math.max(.5, Math.cos(a)) : 1), X = m.x + Math.sin(h + a) * l, Z = m.z + Math.cos(h + a) * l, k = Math.max(1, .55 / l); if (ok(X, Z) && ok(m.x + Math.sin(h + a) * l * k, m.z + Math.cos(h + a) * l * k)) { if (a) m.sd = Math.sign(a); m.x = X; m.z = Z; break; } }
+  m.x = clamp(m.x, B.x0 + .3, B.x1 - .3); m.z = clamp(m.z, B.z0 + .3, B.z1 - .3);
 }
 const asBeast = (on, f) => { nav = on ? navBeast : navMen; const v = f(); nav = navMen; return v; }; // искать путь по сетке зверя
 const nIdx = (x, z) => clamp(Math.floor(z - B.z0), 0, NL - 1) * NW + clamp(Math.floor(x - B.x0), 0, NW - 1);
+let sight = (x, z) => navOK(x, z); // видна ли прямая дорога при спрямлении пути
 const navOK = (x, z) => x > B.x0 && x < B.x1 && z > B.z0 && z < B.z1 && nav[nIdx(x, z)] > 0;
 function freeNear(x, z, ok = () => true) {
   x = clamp(x, B.x0 + 1, B.x1 - 1); z = clamp(z, B.z0 + 1, B.z1 - 1);
@@ -611,7 +635,7 @@ function findPath(ax, az, tx, tz) { // стоит в тесном месте (с
 }
 function pathFrom(ax, az, tx, tz) {
   [tx, tz] = freeNear(tx, tz);
-  if (clearLine(ax, az, tx, tz, navOK) && !clearLineFord(ax, az, tx, tz)) return [[tx, tz]];
+  if (clearLine(ax, az, tx, tz, sight) && !clearLineFord(ax, az, tx, tz)) return [[tx, tz]];
   const s = nIdx(ax, az), e = nIdx(tx, tz), ei = e % NW, ej = (e / NW) | 0, heap = [[0, s]]; stampN++;
   gS[s] = 0; stamp[s] = stampN; from[s] = -1;
   const push = v => { let i = heap.push(v) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= v[0]) break; heap[i] = heap[p]; i = p; } heap[i] = v; };
@@ -624,13 +648,13 @@ function pathFrom(ax, az, tx, tz) {
       if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= NW || nj >= NL) continue;
       const n = nj * NW + ni; if (!nav[n] || (di && dj && (!nav[cj * NW + ni] || !nav[nj * NW + ci]))) continue;
       const g = gS[c] + nav[n] * (di && dj ? 1.414 : 1);
-      if (stamp[n] !== stampN || g < gS[n]) { stamp[n] = stampN; gS[n] = g; from[n] = c; push([g + Math.hypot(ni - ei, nj - ej), n]); }
+      if (stamp[n] !== stampN || g < gS[n] - 1e-3) { /* запас нужен: gS хранит числа с округлением, без него поиск ходил по кругу */ stamp[n] = stampN; gS[n] = g; from[n] = c; push([g + Math.hypot(ni - ei, nj - ej), n]); }
     }
   }
   if (!found) return [];
   const raw = [[tx, tz]]; for (let c = from[e]; c >= 0 && c !== s; c = from[c]) raw.push([B.x0 + (c % NW) + .5, B.z0 + ((c / NW) | 0) + .5]); raw.reverse();
   const out = []; let p = [ax, az], i = 0; // спрямляем
-  while (i < raw.length) { let j = Math.min(raw.length - 1, i + 24); while (j > i && !clearLine(p[0], p[1], raw[j][0], raw[j][1], navOK)) j--; out.push(p = raw[j]); i = j + 1; }
+  while (i < raw.length) { let j = Math.min(raw.length - 1, i + 24); while (j > i && !clearLine(p[0], p[1], raw[j][0], raw[j][1], sight)) j--; out.push(p = raw[j]); i = j + 1; }
   return out;
 }
 const clearLineFord = (ax, az, bx, bz2) => !clearLine(ax, az, bx, bz2, (x, z) => !inFord(x, z));
@@ -1766,7 +1790,7 @@ const burnt = h => { arrows = arrows.filter(a => a.h !== h); h.hp = 0; h.roof.vi
 function say(t, d = 3.2) { const e = $('#msg'); e.textContent = t; e.classList.remove('off'); say.t = d; }
 
 // ───────── Приказы ─────────
-function goTo(s, x, z, mode = 'move') { const p = UNIT[s.type].ghost ? [[x, z]] : pathOf(s, x, z, () => findPath(s.x, s.z, x, z), 7); s.path = p; s.mode = p.length ? mode : 'idle'; return p.length; }
+function goTo(s, x, z, mode = 'move') { const p = UNIT[s.type].ghost ? [[x, z]] : pathOf(s, x, z, () => findPath(s.x, s.z, x, z)); s.path = p; s.mode = p.length ? mode : 'idle'; return p.length; }
 function order(s, x, z, far) { // far — приказ друга, пришёл по сети
   if (s.type === DBR && s.cx !== undefined && s.men.some(m => view() ? m.fl & 1 : m.melee) && s.men.reduce((a, m) => a + rageOf(m), 0) / s.men.length > DWK.stay) { if (far) return; tag('В ярости! Не отходят', s.cx, s.cz, 'r', 1.6); play('fork'); return; }
   [x, z] = freeNear(x, z, (a, b) => squads.every(o => o === s || o.team || Math.hypot((o.dest ? o.dest[0] : o.x) - a, (o.dest ? o.dest[1] : o.z) - b) > gap()));
@@ -2451,7 +2475,7 @@ function stepMan(m, dt) {
   if (m.type === 2 || m.type === AXE || m.type === DSH) { if (m.shp) { for (const p of m.shp) p.t += dt; if (m.shp[0] && m.shp[0].t > LIE + FADE) m.shp.shift(); } m.bump = Math.max(0, (m.bump || 0) - dt / .25); m.guard = (m.guard || 0) + ((m.s.alarm > 0 ? 1 : 0) - (m.guard || 0)) * Math.min(1, dt * 8); }
   if (m.type === WHITEW) m.guard = (m.guard || 0) + ((m.howl > 0 ? 1 : 0) - (m.guard || 0)) * Math.min(1, dt * 8);
   const s = m.s, u = UNIT[m.type]; m.cd -= dt * hits(s) * lag(m) * numb(m) * (1 + DWK.rage * rageOf(m)); m.ft -= dt; m.atk = Math.max(0, m.atk - dt / (u.giant ? GIANT.time : u.queen || u.moth || u.drag ? 1.1 : .62)); m.held = (m.held || 0) - dt; m.par = Math.max(0, (m.par || 0) - dt / .4); m.defl = Math.max(0, (m.defl || 0) - dt / .45); m.rec = Math.max(0, (m.rec || 0) - dt / .45); if (m.flash > 0) m.flash -= dt; m.scale += (m.k - m.scale) * Math.min(1, dt * 3);
-  if (m.ft <= 0 || (m.foe && m.foe.hp <= 0)) { m.ft = .22; m.foe = null; let bd = u.aggro; for (const o of men) if (o.team !== m.team && !o.sky) { const d = Math.hypot(o.x - m.x, o.z - m.z) - (o === s.lastFoe ? .3 : 0) - (u.beast && o.s === s.foe ? 4 : 0) + (o.spirit > 0 ? 3 : 0); if (d < bd) { bd = d; m.foe = o; } } m.clr = m.foe && (u.ghost || clearLine(m.x, m.z, m.foe.x, m.foe.z, walkOK)); }
+  if (m.ft <= 0 || (m.foe && m.foe.hp <= 0)) { m.ft = .22; m.foe = null; let bd = u.aggro; for (const o of men) if (o.team !== m.team && !o.sky) { const d = Math.hypot(o.x - m.x, o.z - m.z) - (o === s.lastFoe ? .3 : 0) - (u.beast && o.s === s.foe ? 4 : 0) + (o.spirit > 0 ? 3 : 0); if (d < bd) { bd = d; m.foe = o; } } m.clr = m.foe && (u.ghost || clearLine(m.x, m.z, m.foe.x, m.foe.z, wideOf(m.type) ? bodyOK(s) : walkOK)); }
   if (m.up > 0) { m.up -= dt; m.vx = m.vz = 0; m.kx = m.kz = 0; m.sp = 0; m.cd = Math.max(m.cd, .3); m.atk = 0; if (m.up <= 0) m.lay = 0; return; } // вылезает из земли
   if (s.shade > 0) m.foe = null; if (u.ghost) { const q = m.foe && Math.hypot(m.foe.x - m.x, m.foe.z - m.z) < 3.6; m.sol = q ? 1.2 : Math.max(0, (m.sol || 0) - dt); m.eth = !(m.sol > 0); } if (u.lich || u.hero) m.cast = Math.max(0, (m.cast || 0) - dt);
   m.kick = Math.max(0, (m.kick || 0) - dt * 4);
@@ -2460,7 +2484,7 @@ function stepMan(m, dt) {
     const near = f && !s.A.fx.wall && Math.hypot(f.x - m.x, f.z - m.z) - f.rad < SPEAR.near + (m.scale - 1) * .6; m.close = clamp((m.close || 0) + (near ? dt : f && Math.hypot(f.x - m.x, f.z - m.z) - f.rad < 3 ? 0 : -dt * 1.5), 0, holdT(s) + 1.5);
     m.weak = clamp((m.weak || 0) + (m.close > holdT(s) * (s.A.fx.jav ? .5 : 1) ? dt : -dt) * 3, 0, 1); m.rank = m.slot === 0 || m.slot > 4 ? 1 : 0; m.brace = clamp((m.brace || 0) + (!(s.A.fx.jav && !(m.jv > .9)) && (s.still > .25 && (f || s.still > .5) || f && s.mode === 'attack') ? dt : -dt) * 3.5, 0, 1);
   }
-  const ok = u.ghost ? () => true : u.beast ? beastOK : walkOK; if (!ok(gx, gz)) for (const k of [.6, .3, 0]) { const a = lerp(s.x, gx, k), b = lerp(s.z, gz, k); if (ok(a, b) || !k) { gx = a; gz = b; break; } }
+  const wide = wideOf(m.type) > 0, ok = u.ghost ? () => true : u.beast ? beastOK : wide ? bodyOK(s) : walkOK; if (!ok(gx, gz)) for (const k of [.6, .3, 0]) { const a = lerp(s.x, gx, k), b = lerp(s.z, gz, k); if (ok(a, b) || !k) { gx = a; gz = b; break; } }
   if (f) {
     const d = Math.hypot(f.x - m.x, f.z - m.z), reach = (u.reach + (m.L.reach || 0) + (s.A.fx.wall ? FX.reach : 0)) * (m.lead && !u.giant ? 1.15 : 1) + (f.boss ? .4 : 0) + f.rad, moving = s.mode === 'move' || s.mode === 'raid' || (u.beast || u.ghost) && s.path.length > 0 && f.s !== s.foe, leash = Math.hypot(f.x - s.x, f.z - s.z) < (s.mode === 'attack' ? 11 : 9.5);
     if (wl && Math.abs(wrap(Math.atan2(f.x - m.x, f.z - m.z) - wallFace(m))) > 1.4) { /* враг сбоку или сзади: из стены его не достать */ }
@@ -2496,12 +2520,13 @@ function stepMan(m, dt) {
       if (fx.storm && (m.stN = (m.stN || 0) + 1) % FX.storm === 0) gust(m, v, s);
     }
   }
-  m.lineT -= dt; if (m.lineT <= 0) { m.lineT = .3; m.via = null; if (!fight && Math.hypot(gx - m.x, gz - m.z) > 1.5 && !clearLine(m.x, m.z, gx, gz, ok)) { for (let i = s.trail.length - 1; i >= 0; i--) if (clearLine(m.x, m.z, ...s.trail[i], ok)) { m.via = s.trail[i]; break; } if (!m.via) { const p = asBeast(u.beast, () => findPath(m.x, m.z, s.x, s.z)); m.via = p[0] || null; m.lineT = .7; } } }
+  m.lineT -= dt; if (m.lineT <= 0) { m.lineT = .3; m.via = null; if (wide) fitRoad(m); if (!fight && Math.hypot(gx - m.x, gz - m.z) > 1.5 && !clearLine(m.x, m.z, gx, gz, ok)) { if (!wide) for (let i = s.trail.length - 1; i >= 0; i--) if (clearLine(m.x, m.z, ...s.trail[i], ok)) { m.via = s.trail[i]; break; } if (!m.via) { const p = wide ? pathOf(s, s.x, s.z, () => findPath(m.x, m.z, s.x, s.z)) : asBeast(u.beast, () => findPath(m.x, m.z, s.x, s.z)); m.via = (wide ? p.find(q => Math.hypot(q[0] - m.x, q[1] - m.z) > .9) : p[0]) || null; m.lineT = .7; if (wide) fitRoad(m); } } }
   if (m.type === EAR) { m.knT = m.melee ? ELK.kn : Math.max(0, (m.knT || 0) - dt); m.kn = clamp((m.kn || 0) + (m.knT > 0 ? dt : -dt) * 5, 0, 1); if (m.knT > 0) m.draw = 0; } // вблизи лук за спину, в руки мечи
   if (m.via) { [gx, gz] = m.via; if (Math.hypot(gx - m.x, gz - m.z) < (u.beast ? 1 : .5)) m.lineT = 0; }
   if (u.beast) return prowl(m, gx, gz, fight, dt * lerp(1, lag(m), .8));
   const dx = gx - m.x, dz = gz - m.z, d = Math.hypot(dx, dz), v = runs(s) * (m.held > 0 ? .1 : 1) * lag(m) * (inFord(m.x, m.z) ? .6 : 1) * (fight ? .95 : 1.28) * Math.min(1, d / .7) * (u.machine && d > .1 ? clamp(Math.cos(wrap(Math.atan2(dx, dz) - m.h)), .04, 1) : 1), q = Math.min(1, dt * 9);
   m.vx += ((d > .06 ? dx / d * v : 0) - m.vx) * q; m.vz += ((d > .06 ? dz / d * v : 0) - m.vz) * q;
+  if (wide) unjam(m, d > 1 && !m.melee && !(m.held > 0), dt);
   let nx = m.x + (m.vx + m.kx) * dt, nz2 = m.z + (m.vz + m.kz) * dt; m.kx *= Math.exp(-7 * dt); m.kz *= Math.exp(-7 * dt);
   move(m, nx, nz2);
   const sp = Math.hypot(m.vx, m.vz); m.sp = sp; m.ph += sp * dt * 3.1 / (m.giant ? 2.2 : 1);
@@ -2550,7 +2575,7 @@ function lope(m, dt) { // шаг, наклон по склону и прыжок
   let j = 0; if (m.sp > 2) for (const o of SOLID.get(okey(m.x, m.z)) || []) if (o.fence) { const x = m.x - o.x, z = m.z - o.z, c = Math.abs(x * o.c - z * o.s) / (1.25 * m.scale); if (c < 1 && Math.abs(x * o.s + z * o.c) < o.l + .3) j = Math.max(j, (1 - c * c) * ss(.3, .6, Math.abs(Math.sin(m.h) * o.c - Math.cos(m.h) * o.s))); }
   m.hop = lerp(m.hop || 0, j, Math.min(1, dt * 22));
 }
-function move(m, x, z) { if (UNIT[m.type].ghost) { m.x = clamp(x, B.x0 + .3, B.x1 - .3); m.z = clamp(z, B.z0 + .3, B.z1 - .3); return; } const ok = UNIT[m.type].beast && !(m.free > 0) ? beastOK : UNIT[m.type].beast ? walkRaw : walkOK, raw = UNIT[m.type].beast ? walkRaw : walkOK; if (ok(x, z) || !ok(m.x, m.z) && (raw(x, z) || !raw(m.x, m.z))) { m.x = x; m.z = z; } else if (ok(x, m.z)) m.x = x; else if (ok(m.x, z)) m.z = z; m.x = clamp(m.x, B.x0 + .3, B.x1 - .3); m.z = clamp(m.z, B.z0 + .3, B.z1 - .3); }
+function move(m, x, z) { if (wideOf(m.type)) return wideMove(m, x, z); if (UNIT[m.type].ghost) { m.x = clamp(x, B.x0 + .3, B.x1 - .3); m.z = clamp(z, B.z0 + .3, B.z1 - .3); return; } const ok = UNIT[m.type].beast && !(m.free > 0) ? beastOK : UNIT[m.type].beast ? walkRaw : walkOK, raw = UNIT[m.type].beast ? walkRaw : walkOK; if (ok(x, z) || !ok(m.x, m.z) && (raw(x, z) || !raw(m.x, m.z))) { m.x = x; m.z = z; } else if (ok(x, m.z)) m.x = x; else if (ok(m.x, z)) m.z = z; m.x = clamp(m.x, B.x0 + .3, B.x1 - .3); m.z = clamp(m.z, B.z0 + .3, B.z1 - .3); }
 function separate() { for (let i = 0; i < men.length; i++) for (let j = i + 1; j < men.length; j++) { const a = men[i], b = men[j], dx = b.x - a.x; if (dx > 3.4 || dx < -3.4 || a.team !== b.team && (a.eth || b.eth) || a.fly || b.fly || a.sky || b.sky) continue; const dz = b.z - a.z, r = (UNIT[a.type].drag || UNIT[b.type].drag ? .92 : a.giant || b.giant ? .44 : UNIT[a.type].queen || UNIT[b.type].queen || UNIT[a.type].moth || UNIT[b.type].moth ? .46 : a.type === DBL || b.type === DBL ? .62 : a.team === b.team && UNIT[a.type].beast && UNIT[b.type].beast ? .64 : UNIT[a.type].ranged || UNIT[b.type].ranged ? .4 : a.team !== b.team ? .76 : a.foe && b.foe && !(a.stiff && b.stiff) ? .5 : .4) * (a.scale + b.scale), d2 = dx * dx + dz * dz; if (d2 > r * r) continue; const d = Math.sqrt(d2) || .01, p = (r - d) * .35, wa = a.giant || UNIT[a.type].hv ? .03 : b.giant || UNIT[b.type].hv ? .97 : a.team !== b.team && !a.stiff !== !b.stiff ? a.stiff ? .06 : .94 : b.scale / (a.scale + b.scale); move(a, a.x - dx / d * p * wa * 2, a.z - dz / d * p * wa * 2); move(b, b.x + dx / d * p * (1 - wa) * 2, b.z + dz / d * p * (1 - wa) * 2); } }
 
 function stepArrows(dt) {
@@ -5274,7 +5299,7 @@ function boot(d) {
 const hot = window.claude && window.claude.hot; // при обновлении игры бой продолжается с начала текущей волны
 if (hot && hot.snapshot) hot.snapshot(() => !trial && !war && (phase === 'rest' || phase === 'fight') ? { mi, up, lvl, roster, wave, stats, squads: alive(0).map(s => [s.type, s.x, s.z, s.men.length]), houses: HOUSES.map(h => h.hp) } : {});
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.GAME = { freeNear, passes, lanesOf, fitWave, wideOf, gridWide, navWide, cellAt, B, MAPS_ALL, get M() { return M; }, findPath, WRK, WRT, WRB, WRV, BRD, BDR, isDr, genRow, goOn, mus, musTick, shopCard, shopAct, shopNo, shopPick, stockShop, costOf, sellOf, warOver, retreat, wavesAt, backRow, canBack, FALL, get wSel() { return wSel; }, get wMk() { return wMk; }, get wGo() { return wGo; }, shieldSvg, get stats() { return stats; }, takePrize, warWin, FORDS, MOON, PST, LND, inPost, get homes() { return HOUSES; }, GROVE, GRV, WDK, get nets() { return nets; }, netAdd, leap, LFS, LRK, MTH, set galS(v) { galS = v; }, set galU(v) { galU = v; }, DRK, STG, DRU, STAG, stagCall, beeCall, drawStag, get stags() { return stags; }, get swarms() { return swarms; }, get flakes() { return flakes; }, SOL_: () => new Set([...SOLID.values()].flat()), TREES_: () => TREES, navOK, clearLine, ELK, ELF, addLeaf, slipBehind, stepBack, set galE(v) { galE = v; }, set elfMap(v) { elfMap = v; }, get signs() { return signs; }, MOR, SND, moral, moralSet, stepMoral, get pzD() { return pzD; }, stepZones, stepAura, roomOf, galWho, why, growMap, RECR, oneBal, flagIds, roomFor, pairOf, kinCell, tokCell, okMk, stars, canUpAny, GATE, HALL, MINE, NECRO, pack,  W3, fightOf, SPK, get pools() { return pools; }, get spits() { return spits; }, nestSpot, brood, set trMap(v) { trMap = v; }, set galMap(v) { galMap = v; }, get SOL() { return SOL; }, sd: (x, z) => M.sd(x, z), DWK, DW, dwarfUse, set galD(v) { galD = v; }, ARTM, AW, LAND_K, front, flanked, inWood, tight, spotName, sidePath, peakFor, get cover() { return cover; }, get PEAKS() { return PEAKS; }, get tags() { return tags; }, set drag(v) { drag = v; }, updDrag, clearTags() { tags = []; }, navOK, dropOdds, wearers, fits, rollArts, dress, artSum, FX, get galArts() { return galArts; }, set trArts(v) { trArts = v; }, get gusts() { return gusts; }, get pales() { return pales; }, get revs() { return revs; }, get pops() { return pops; }, clash, get zaps() { return zaps; }, artPick, fxe, HERO, prime, whirl, whirlPath, MIR, get arcsW() { return arcsW; }, get shades() { return shades; }, hurt, walkOK, camera, R, cast, aimOn, get zones() { return zones; }, get rootsL() { return rootsL; }, skills, freeze, thaw, get orbs() { return orbs; }, HT, get aimS() { return aimS; }, heroAsk, hero(o, t) { war.heroes[o] = mkHero(t, o); $('#pick').hidden = true; heroOpen = false; mapArmy(); drawMap(); }, set galH(v) { galH = v; }, hv, hitObj, get T() { return T; }, W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, necroVar, buildWorld, get M() { return M; }, get mapV() { return mapV; }, findPath, unpack, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, tapPlace, purse, swapOf, get wPk() { return wPk; }, get shTab() { return shTab; }, campCard() { squadCard(-1); }, openMap, squadCard, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get rites() { return rites; }, get corpses() { return corpses; }, tryOut: k => tryOut(k)(), lichTo, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
+window.GAME = { clrAt, hitObj, necroVar, freeNear, passes, lanesOf, fitWave, wideOf, gridWide, cellAt, B, MAPS_ALL, get M() { return M; }, findPath, WRK, WRT, WRB, WRV, BRD, BDR, isDr, genRow, goOn, mus, musTick, shopCard, shopAct, shopNo, shopPick, stockShop, costOf, sellOf, warOver, retreat, wavesAt, backRow, canBack, FALL, get wSel() { return wSel; }, get wMk() { return wMk; }, get wGo() { return wGo; }, shieldSvg, get stats() { return stats; }, takePrize, warWin, FORDS, MOON, PST, LND, inPost, get homes() { return HOUSES; }, GROVE, GRV, WDK, get nets() { return nets; }, netAdd, leap, LFS, LRK, MTH, set galS(v) { galS = v; }, set galU(v) { galU = v; }, DRK, STG, DRU, STAG, stagCall, beeCall, drawStag, get stags() { return stags; }, get swarms() { return swarms; }, get flakes() { return flakes; }, SOL_: () => new Set([...SOLID.values()].flat()), TREES_: () => TREES, navOK, clearLine, ELK, ELF, addLeaf, slipBehind, stepBack, set galE(v) { galE = v; }, set elfMap(v) { elfMap = v; }, get signs() { return signs; }, MOR, SND, moral, moralSet, stepMoral, get pzD() { return pzD; }, stepZones, stepAura, roomOf, galWho, why, growMap, RECR, oneBal, flagIds, roomFor, pairOf, kinCell, tokCell, okMk, stars, canUpAny, GATE, HALL, MINE, NECRO, pack,  W3, fightOf, SPK, get pools() { return pools; }, get spits() { return spits; }, nestSpot, brood, set trMap(v) { trMap = v; }, set galMap(v) { galMap = v; }, get SOL() { return SOL; }, sd: (x, z) => M.sd(x, z), DWK, DW, dwarfUse, set galD(v) { galD = v; }, ARTM, AW, LAND_K, front, flanked, inWood, tight, spotName, sidePath, peakFor, get cover() { return cover; }, get PEAKS() { return PEAKS; }, get tags() { return tags; }, set drag(v) { drag = v; }, updDrag, clearTags() { tags = []; }, navOK, dropOdds, wearers, fits, rollArts, dress, artSum, FX, get galArts() { return galArts; }, set trArts(v) { trArts = v; }, get gusts() { return gusts; }, get pales() { return pales; }, get revs() { return revs; }, get pops() { return pops; }, clash, get zaps() { return zaps; }, artPick, fxe, HERO, prime, whirl, whirlPath, MIR, get arcsW() { return arcsW; }, get shades() { return shades; }, hurt, walkOK, camera, R, cast, aimOn, get zones() { return zones; }, get rootsL() { return rootsL; }, skills, freeze, thaw, get orbs() { return orbs; }, HT, get aimS() { return aimS; }, heroAsk, hero(o, t) { war.heroes[o] = mkHero(t, o); $('#pick').hidden = true; heroOpen = false; mapArmy(); drawMap(); }, set galH(v) { galH = v; }, hv, hitObj, get T() { return T; }, W3, get net() { return net; }, pump, pack, CO, host, help, get pz() { return pzD; }, bossWaves, genRow, growMap, mapTick, mapShot() { renderer.render(W3.scene, W3.cam); return renderer.info.render.calls + ' ' + renderer.info.render.triangles; }, set wSel(v) { wSel = v; }, get march() { return march; }, necroVar, buildWorld, get M() { return M; }, get mapV() { return mapV; }, findPath, unpack, WAR, LV, ARTS, get war() { return war; }, set war(v) { war = v; }, newWar, warGo, warAct, tapPlace, purse, swapOf, get wPk() { return wPk; }, get shTab() { return shTab; }, campCard() { squadCard(-1); }, openMap, squadCard, genWave, drawMap, toMenu, mkSquad, clearAll, UNIT, newGame, jump(m, u, ro, lv = []) { mi = m; up = { men: 0, ...u }; lvl = UNIT.map((q, i) => lv[i] || 0); roster = ro; hint = 9; start(); }, nav: () => ({ nav, NW, NL }), get up() { return up; }, get lvl() { return lvl; }, gallery, showType, get roster() { return roster; }, step, tick, start, order, orderAttack, select, goTo, proj, get squads() { return squads; }, get men() { return men; }, get arrows() { return arrows; }, get rites() { return rites; }, get corpses() { return corpses; }, tryOut: k => tryOut(k)(), lichTo, get info() { return { mi, wave, phase, restT, sel, paused, houses: housesUp().length, stats, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, T }; }, cam(x, z, d, y = 0) { tx = x; tz = z; dist = d; yaw = y; placeCam(); }, get blood() { return blood; }, hitObj, shot() { draw(.016); renderer.render(scene, camera); } };
 }
 </script>
 </body>
