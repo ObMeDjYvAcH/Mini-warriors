@@ -2,9 +2,9 @@
 const{pair,snap}=require('./co.js');(async()=>{const{b,H,G}=await pair();const Z=ms=>new Promise(r=>setTimeout(r,ms)),btn=(p,t)=>p.click(`button:has-text("${t}"):visible`),ph=(p,x)=>p.waitForFunction(x=>GAME.info.phase==x,x,{polling:80,timeout:30000});
 await btn(H,'Играть с другом');await btn(H,'Создать комнату');await H.waitForSelector('.code');const code=await H.textContent('.code');await btn(G,'Играть с другом');await btn(G,'Войти по коду');await G.fill('#net input',code);await G.click('#net button');
 await ph(H,'map');await ph(G,'map');await Promise.all([H,G].map(p=>p.waitForFunction(()=>GAME.war.heroes[0]&&GAME.war.heroes[1],0,{polling:80})));await Z(400);
-await H.evaluate(()=>{const w=GAME.war;w.army.push({t:2,arts:['mace','dshield'],dead:false,o:1},{t:2,arts:['daxe','dhelm'],dead:false,o:0});w.bag=['dbelt','drune','dboots'];GAME.openMap()});await Z(700);
+await H.evaluate(()=>{const w=GAME.war;w.army.push({t:2,arts:['mace','dshield'],dead:false,o:1},{t:2,arts:['daxe','dhelm'],dead:false,o:0});w.bag=['dlamp','drune','dboots'];GAME.openMap()});await Z(700);
 const gi=await G.evaluate(()=>GAME.war.army.findIndex(a=>a.o&&a.t==2)),g1=await G.evaluate(()=>GAME.war.army.findIndex(a=>a.o&&a.t==0));
-await G.evaluate(([i,j])=>{GAME.net.msg({t:'act',i,k:'on',v:'dboots'});GAME.net.msg({t:'act',i,k:'on',v:'dbelt'});GAME.net.msg({t:'act',i:j,k:'on',v:'drune'})},[gi,g1]);await Z(900);await G.evaluate(i=>GAME.squadCard(i),gi);await Z(200);await snap(G,'dc1.jpg');await G.click('#sqd [data-a=ok]');
+await G.evaluate(([i,j])=>{GAME.net.msg({t:'act',i,k:'on',v:'dboots'});GAME.net.msg({t:'act',i,k:'on',v:'dlamp'});GAME.net.msg({t:'act',i:j,k:'on',v:'drune'})},[gi,g1]);await Z(900);await G.evaluate(i=>GAME.squadCard(i),gi);await Z(200);await snap(G,'dc1.jpg');await G.click('#sqd [data-a=ok]');
 const ar=p=>p.evaluate(()=>JSON.stringify([GAME.war.army.map(a=>a.o+':'+a.t+':'+a.arts),GAME.war.bag]));const x=await ar(H),y=await ar(G);console.log(x,x===y?'same':'DIFF '+y);
 await H.evaluate(()=>{const w=GAME.war,c=w.rows[w.row][w.col].to[0],q=w.rows[w.row+1][c];q.k='coin';delete q.ws;q.w=[[7,0],[7,0]];q.fac='b';GAME.warGo(c)});await ph(H,'rest');await ph(G,'rest');await Z(300);
 await G.evaluate(()=>GAME.net.msg({t:'rdy'}));await H.click('#go');await ph(G,'fight');await Z(500);
