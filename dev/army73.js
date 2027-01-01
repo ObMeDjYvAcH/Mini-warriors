@@ -10,7 +10,7 @@ await T('[data-v=longbow],[data-v=bodkin]');ok('чужую вещь не над�
 await T('[data-k=up][data-v="2"]');ok('третий уровень раньше второго нельзя',/Сначала уровень II/.test(await ds()));await T('[data-k=up][data-v="1"]');ok('уровень ждёт второго нажатия',(await st()).lvl===0);await snap('4-uroven');await T('[data-k=up][data-v="1"]');c=await st();ok('уровень взят за звезду',c.lvl===1&&c.pts===0,c);
 await T('[data-k=pt]');await snap('5-zvezda');await T('[data-k=pt]');c=await st();ok('звезда за 28',c.pts===1&&c.c===32,c);
 const n0=(await st()).bag.split(',').length;await T('[data-k=off][data-v="0"]');await T('[data-k=off][data-v="0"]');ok('вещь снята в сумку',(await st()).bag.split(',').length===n0+1);
-await T('[data-i="2"]');ok('перешли к гномам',/Щитоносцы/.test(await p.textContent('#sqd h2')));await T('[data-k=ab][data-v="0"]');await snap('6-gnomy');
+await T('[data-i="2"]');ok('перешли к гномам',/Гномы со щитами/.test(await p.textContent('#sqd h2')));await T('[data-k=ab][data-v="0"]');await snap('6-gnomy');
 await T('[data-i="3"]');await snap('7-pogib');await T('[data-k=buy]');await T('[data-k=buy]');c=await st();ok('отряд выкуплен',!c.dead&&c.c<32,c);
 await T('[data-i="100"]');await snap('8-geroj');await T('[data-k=up][data-v="1"]');await T('[data-k=up][data-v="1"]');ok('герой вырос',(await st()).h===1);await T('.cl');
 await p.click('#stl');await snap('9-lavka');await p.click('#shp [data-a=buy]:nth-child(2)');await snap('10-tovar');await p.click('#shp [data-t=sell]');await p.click('#shp [data-a=sell]');await snap('11-prodat');
