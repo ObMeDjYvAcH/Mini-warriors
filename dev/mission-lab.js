@@ -1,0 +1,8 @@
+// сила миссии «Вернуть дом»: MANUAL=1 node mission-lab.js как(0 стоять|1 толпой|2 пехота вперёд, стрелки следом) боёв
+const{open}=require('./run.js');(async()=>{const{b,p}=await open(200,200,1);p.setDefaultTimeout(0);const K=+process.argv[2],N=+process.argv[3]||6,o=[];const t0=Date.now();
+for(let g=0;g<N&&Date.now()-t0<50000;g++)o.push(await p.evaluate(([K,F])=>{const G=GAME;if(F)G.MAPS_ALL[G.HOMEM].foe=F;G.misStart();let t=0,n=0,U=G.UNIT;const A=()=>G.squads.filter(s=>!s.team&&s.men.length&&s.cx!==undefined),E=()=>G.squads.filter(s=>s.team&&s.men.length&&s.cx!==undefined);
+while(t<420&&G.info.phase==='fight'){if((n-=.033)<0){n=1.2;const i=G.mis.got.findIndex(x=>!x),h=G.M.pts[i];if(K&&h)for(const s of A()){const r=U[s.type].ranged,e=E().filter(e=>Math.hypot(e.cx-h.x,e.cz-h.z)<12||Math.hypot(e.cx-s.cx,e.cz-s.cz)<14).sort((a,b)=>Math.hypot(a.cx-s.cx,a.cz-s.cz)-Math.hypot(b.cx-s.cx,b.cz-s.cz))[0];
+if(K===2&&G.mis.t<14&&G.mis.got.some(x=>x)){continue}
+if(e){if(s.foe!==e||s.mode!=='attack')G.orderAttack(s,e);if(U[s.type].hero&&!(s.abl>0)&&Math.hypot(e.cx-s.cx,e.cz-s.cz)<11&&K===2)G.cast(s,e.cx,e.cz)}else if(!s.path.length&&Math.hypot(s.x-h.x,s.z-h.z)>3)G.order(s,h.x,h.z)}}G.step(.033);t+=.033}
+const r={w:G.info.phase==='over'&&G.mis.got.every(x=>x)?1:0,got:G.mis.got.filter(x=>x).length,t:t|0,men:G.men.filter(m=>!m.team).length,sq:A().length,lost:G.stats.lost};G.toMenu();return r},[K,+process.env.FOE||0]));
+console.log('способ',K,process.env.FOE||'','боёв',o.length,'побед',o.filter(r=>r.w).length,JSON.stringify(o.map(r=>[r.w,r.got,r.t,r.men,r.sq])));await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,600));process.exit(1)})
