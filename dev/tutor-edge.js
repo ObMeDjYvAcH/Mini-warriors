@@ -9,5 +9,9 @@ await p.click('#pz');await run(1);ok('пауза прячет строку',!(aw
 await p.click('#pz');await p.click('#pm');q=await T();ok('в меню',q.i===null&&q.ph==='menu'&&!q.t,q);
 await ev(()=>GAME.tutStart(2));await run(5);ok('урок 3: знаки двух сторон',await ev(()=>document.querySelectorAll('#inc button').length)===2);await p.click('#go');await run(20);await ev(()=>{for(const m of GAME.men.slice())if(!m.team)GAME.hurt(m,1e4,0,0,0)});await run(10);await p.waitForSelector('#end:not([hidden])');
 ok('поражение',/Поражение/.test(await p.textContent('#eT'))&&await ev(()=>localStorage.getItem('vil-tut'))===null);await p.click('#again2');await run(5);q=await T();ok('ещё раз',q.i===0&&q.ph==='rest',q);
-await p.click('#pz');await p.click('#pm');ok('обычный смотр цел',await ev(()=>{document.querySelector('#units').click();return GAME.info.phase==='gallery'}));
+await p.click('#pz');await p.click('#pm');
+// игрок ничего не нажимает: никто из своих не бьёт, враги целы, урок не проходится сам
+for(const[l,i]of[[0,4],[0,5],[1,0],[1,1],[1,6],[2,0]]){await ev(([l,i])=>{GAME.tutStart(l);for(let k=0;k<6;k++)GAME.tick(.033);if(l<2){const t=GAME.tut;t.got='firearr';while(t.i<i&&GAME.tutNext)GAME.tutNext()}},[l,i]);await ev(()=>{document.querySelector('#pick').hidden=true;GAME.paused=false});if(l===2)await p.click('#go');
+const r=await ev(()=>{const n=()=>GAME.men.filter(m=>m.team).length;let top=0;for(let k=0;k<1400;k++){GAME.tick(.033);top=Math.max(top,n())}return{top,now:n(),kills:GAME.stats.kills,own:GAME.stats.lost,i:GAME.tut.i,ph:GAME.info.phase}});ok(`без игрока 46 с, урок ${l+1} шаг ${i}: никто не нападает`,r.top>0&&r.now===r.top&&!r.kills&&!r.own&&r.ph!=='over',r)}
+await ev(()=>document.querySelector('#pm').click());ok('обычный смотр цел',await ev(()=>{document.querySelector('#units').click();return GAME.info.phase==='gallery'}));
 console.log(bad?'ОШИБОК '+bad:'ВСЁ ХОРОШО');await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,900));process.exit(1)});
